@@ -338,7 +338,10 @@ onUnmounted(() => {
                                         }}</BodyText></span
                                     >
                                     <span class="min-w-fit [@media(max-height:680px)]:min-w-fit"
-                                        ><FontAwesomeIcon icon="fa-sharp fa-light fa-clock-eight" class="mr-2" /><BodyText size="sm" as="span"
+                                        ><FontAwesomeIcon icon="fa-sharp fa-light fa-clock-eight" class="mr-2" /><BodyText
+                                            size="sm"
+                                            as="span"
+                                            class="tabular-nums"
                                             >{{ currentTime }} {{ timezone }} <span class="opacity-50">({{ timeDifference }})</span></BodyText
                                         ></span
                                     >

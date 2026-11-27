@@ -198,7 +198,8 @@ onUnmounted(() => {
                             <ArrowUp v-else class="size-4" />
                         </button>
                     </div>
-                    <p class="mt-2 h-4 text-[11px] text-neutral-500">
+                    <!-- 1px border + the textarea's 18px padding, so the hint starts on the placeholder's line. -->
+                    <p class="mt-2 h-4 pl-[calc(1.125rem+1px)] text-[11px] text-neutral-500">
                         <template v-if="generating && stopReplacesSend">Esc to stop</template>
                         <template v-else-if="enterSends">Enter to send · Shift+Enter for a new line</template>
                         <template v-else>Enter for a new line · click the arrow to send</template>

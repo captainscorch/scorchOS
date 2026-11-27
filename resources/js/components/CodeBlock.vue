@@ -114,7 +114,9 @@ const displayLanguage = computed(() => {
             <div class="code-block__header flex items-center justify-between bg-neutral-50 dark:border-white/10 dark:bg-neutral-900">
                 <div class="flex items-center gap-2">
                     <!-- Language Badge -->
-                    <span class="rounded bg-neutral-200 px-2 py-0.5 text-[10px] font-medium text-neutral-600 dark:bg-white/10 dark:text-neutral-400">
+                    <span
+                        class="code-block__chip bg-neutral-200 px-2 py-1 text-[10px] leading-4 font-medium text-neutral-600 dark:bg-white/10 dark:text-neutral-400"
+                    >
                         {{ displayLanguage }}
                     </span>
                     <!-- Filename (optional) -->
@@ -126,7 +128,7 @@ const displayLanguage = computed(() => {
                 <!-- Copy Button -->
                 <button
                     @click="copyCode"
-                    class="flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-700 dark:text-neutral-500 dark:hover:bg-white/10 dark:hover:text-neutral-300"
+                    class="code-block__chip flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-700 dark:text-neutral-500 dark:hover:bg-white/10 dark:hover:text-neutral-300"
                     :class="{ 'text-green-600 dark:text-green-400': copied }"
                 >
                     <svg
@@ -192,8 +194,14 @@ const displayLanguage = computed(() => {
     border-radius: var(--code-inner-radius);
 }
 
+/* Header controls sit one inset away from the inner corner, so their radius is inner radius minus inset. */
 .code-block__header {
-    padding: 10px 16px 12px 16px;
+    --code-header-inset: 4px;
+    padding: var(--code-header-inset) var(--code-header-inset) 8px var(--code-header-inset);
+}
+
+.code-block__chip {
+    border-radius: calc(var(--code-inner-radius) - var(--code-header-inset));
 }
 
 .code-block__pre {

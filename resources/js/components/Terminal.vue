@@ -1,9 +1,8 @@
-```vue
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
 import { useModalWindow } from '@/composables/useModalWindow';
 import { useProjects } from '@/composables/useProjects';
 import { useTerminal } from '@/composables/useTerminal';
+import { router } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
 const { isOpen: isTerminalOpen, close: closeTerminal } = useTerminal();
@@ -139,6 +138,8 @@ const focusInput = () => {
 };
 
 const handleKeydown = (e: KeyboardEvent) => {
+    // Enter confirms the characters during IME composition (Japanese, Chinese); it must not run the command.
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter') {
         handleCommand(inputValue.value);
         inputValue.value = '';
@@ -218,8 +219,9 @@ const handleCommand = (cmd: string) => {
             output = props.user;
             break;
         case 'cd':
+            // No early return: cd errors must scroll into view like any other output.
             handleCd(args[0]);
-            return;
+            break;
         case 'sudo':
             output = `<span class="text-[#ff5f56]">Password required for sudo. Access denied.</span>`;
             break;

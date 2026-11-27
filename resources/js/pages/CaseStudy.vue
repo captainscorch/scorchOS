@@ -857,14 +857,7 @@ onUnmounted(() => {
 
                 <div class="col-span-12 flex w-full flex-col items-start gap-4 md:col-span-9">
                     <span class="max-w-full font-sans text-2xl font-bold text-neutral-900 md:max-w-[650px] md:text-3xl dark:text-white">
-                        <TextReveal
-                            :scroll-trigger="true"
-                            :scrub="1"
-                            start="top 80%"
-                            end="+=400"
-                            :markers="false"
-                            :text="storyPreview"
-                        />
+                        <TextReveal :scroll-trigger="true" :scrub="1" start="top 80%" end="+=400" :markers="false" :text="storyPreview" />
                     </span>
 
                     <Drawer v-model:open="isStoryDrawerOpen">
@@ -985,7 +978,7 @@ onUnmounted(() => {
                         </div>
                     </div>
                     <div
-                        class="mt-10 aspect-video w-full translate-y-0 cursor-pointer overflow-hidden rounded-2xl bg-neutral-100 transition-transform duration-300 hover:translate-y-1 hover:scale-[1.02] dark:bg-neutral-900"
+                        class="mt-10 aspect-video w-full translate-y-0 cursor-pointer overflow-hidden rounded-2xl bg-neutral-100 transition-transform duration-300 hover:scale-[1.02] dark:bg-neutral-900"
                         @click="fineprintToggler = !fineprintToggler"
                     >
                         <video
