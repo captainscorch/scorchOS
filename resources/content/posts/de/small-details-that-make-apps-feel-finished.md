@@ -1,7 +1,7 @@
 ---
 slug: small-details-that-make-apps-feel-finished
 title: 'Kleine Details, die eine App rund machen'
-excerpt: 'Zehn kleine UI-Konventionen, die eine App rund machen, vom Command-Menü bis zum KI-Agent-Chat. Zu jeder gibt es eine Live-Demo, in der du die Regel abschalten kannst.'
+excerpt: 'Elf kleine UI-Konventionen, die eine App rund machen, vom Command-Menü bis zum KI-Agent-Chat. Zu jeder gibt es eine Live-Demo, in der du die Regel abschalten kannst.'
 tags: ['UI', 'UX', 'Design-Engineering', 'SaaS', 'KI-Agenten', 'Vue']
 ---
 
@@ -68,6 +68,14 @@ Eine Karte, die beim Hover leicht abhebt, zieht ihre eigene Unterkante unter dem
 Die Lösung liegt in der Struktur: Der Link behält seine Größe und Position, nur ein inneres Element bewegt sich und bekommt den Schatten. So bleibt die Trefferfläche immer an derselben Stelle. Diesen Bug hatte ich selbst auf den Portfolio-Karten dieser Website und habe ihn genau so behoben.
 
 ::interactive[HoverLiftDemo]
+
+### Eine Markierung, die gleitet
+
+In einem Segmented Control – einer Reihe von Filtern oder einem Ansichts-Umschalter – bekommt die aktive Option meist ihren eigenen Hintergrund. Klickt man eine andere an, verschwindet der alte Hintergrund, und an anderer Stelle taucht ein neuer auf. Nichts verbindet die beiden Zustände, das Auge muss die neue Auswahl erst suchen.
+
+Die Lösung ist eine gemeinsame Markierung, die hinter allen Buttons liegt und zur aktiven Option wandert, mit deren Position und Breite. Die Bewegung selbst zeigt, wohin die Auswahl gegangen ist. Ich nutze dafür eine gedämpfte Feder, damit die Markierung weich ankommt, ohne über ihr Ziel hinauszuschießen. Mein erster Versuch schoss zehn Pixel darüber hinaus und stieß an den Rand der Gruppe. Ist „Bewegung reduzieren“ eingeschaltet, springt sie einfach. Die Filter im Blog, der Ansichts-Umschalter im Portfolio und die Abschnitte auf meiner Über-mich-Seite funktionieren jetzt alle so.
+
+::interactive[SlidingPillDemo]
 
 ## Agent-Chats
 

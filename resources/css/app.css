@@ -12,6 +12,34 @@
 
 /* ================== Theme ================== */
 @theme inline {
+    /* Damped spring (damping ratio 0.85, under 1 % overshoot), sampled into linear(). */
+    --ease-spring: linear(
+        0,
+        0.054 4.2%,
+        0.176 8.3%,
+        0.323 12.5%,
+        0.468 16.7%,
+        0.598 20.8%,
+        0.708 25%,
+        0.795 29.2%,
+        0.862 33.3%,
+        0.912 37.5%,
+        0.947 41.7%,
+        0.972 45.8%,
+        0.987 50%,
+        0.997 54.2%,
+        1.003 58.3%,
+        1.005 62.5%,
+        1.006 66.7%,
+        1.006 70.8%,
+        1.005 75%,
+        1.005 79.2%,
+        1.004 83.3%,
+        1.003 87.5%,
+        1.002 91.7%,
+        1.001 95.8%,
+        1
+    );
     --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: 'TX-02', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
     --color-sidebar-ring: var(--sidebar-ring);

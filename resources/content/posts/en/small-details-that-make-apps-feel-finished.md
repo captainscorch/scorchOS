@@ -4,7 +4,7 @@ title: 'Small Details That Make Apps Feel Finished'
 date: '2026-09-27'
 category: ['Craft']
 tags: ['ui', 'ux', 'design-engineering', 'saas', 'ai-agents', 'vue']
-excerpt: Ten small UI conventions that make an app feel finished, from command menus to AI agent chats. Here's why they matter, each with a live demo that lets you switch the rule off.
+excerpt: Eleven small UI conventions that make an app feel finished, from command menus to AI agent chats. Here's why they matter, each with a live demo that lets you switch the rule off.
 components:
     [
         'CommandMenuEtiquetteDemo',
@@ -14,6 +14,7 @@ components:
         'LoadingThresholdsDemo',
         'TabularNumbersDemo',
         'HoverLiftDemo',
+        'SlidingPillDemo',
         'StickToBottomDemo',
         'ToolCallCardsDemo',
         'ComposerRulesDemo',
@@ -84,6 +85,14 @@ A card that lifts on hover moves its own bottom edge away from the cursor. For a
 The fix is structural: the link keeps its geometry, and only an inner element carries the transform and shadow. That way the hit area never moves. I ran into exactly this bug on the portfolio cards of this site and fixed it the same way.
 
 ::interactive[HoverLiftDemo]
+
+### One Highlight That Slides
+
+In a segmented control—a row of filters or a view toggle—the active option usually gets its own background. Click another one, and the old background disappears while a new one appears somewhere else. Nothing connects the two states, so the eye has to search for the new selection.
+
+The fix is one shared highlight that sits behind all the buttons and moves to the active one, taking on its position and width. The movement itself shows where the selection went. I use a damped spring, so the highlight lands softly without shooting past its target. My first attempt overshot by ten pixels and ran into the edge of the group. With reduced motion turned on, it simply jumps. The blog filters, the portfolio view toggle and the section switcher on my about page all work this way now.
+
+::interactive[SlidingPillDemo]
 
 ## Agent Chats
 

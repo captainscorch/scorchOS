@@ -4,6 +4,7 @@ import FooterArea from '@/components/FooterArea.vue';
 import ProgressiveBlur from '@/components/ProgressiveBlur.vue';
 import TextReveal from '@/components/TextReveal.vue';
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
+import { useActiveIndicator } from '@/composables/useActiveIndicator';
 import { useCommandMenu } from '@/composables/useCommandMenu';
 import { usePosts } from '@/composables/usePosts';
 import { library } from '@fortawesome/fontawesome-svg-core';
@@ -42,6 +43,8 @@ const ogUrl = computed(() => {
 });
 
 const selectedCategory = ref<string | null>(null);
+const filterGroup = ref<HTMLElement | null>(null);
+const { indicatorStyle, animated } = useActiveIndicator(filterGroup, selectedCategory);
 const categories = getAllCategories();
 
 const filteredPosts = computed(() => {
@@ -110,13 +113,21 @@ const formatDate = (dateString: string): string => {
 
                 <div
                     class="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
+                    ref="filterGroup"
                 >
+                    <span
+                        aria-hidden="true"
+                        class="pointer-events-none absolute top-0 left-0 rounded-full bg-neutral-900 shadow-lg dark:bg-white"
+                        :class="animated && 'transition-[transform,width,opacity] duration-500 ease-spring motion-reduce:transition-none'"
+                        :style="indicatorStyle"
+                    />
                     <button
                         @click="toggleCategory(null)"
-                        class="flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-all duration-300"
+                        :data-active="selectedCategory === null"
+                        class="relative flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-colors duration-300"
                         :class="
                             selectedCategory === null
-                                ? 'bg-neutral-900 text-white shadow-lg dark:bg-white dark:text-black'
+                                ? 'text-white dark:text-black'
                                 : 'text-neutral-500 hover:cursor-pointer hover:bg-neutral-100 hover:text-neutral-900 dark:text-white/50 dark:hover:bg-white/5 dark:hover:text-white'
                         "
                     >
@@ -126,11 +137,12 @@ const formatDate = (dateString: string): string => {
                         v-for="category in categories"
                         :key="category"
                         @click="toggleCategory(category)"
+                        :data-active="selectedCategory === category"
                         :class="[
                             `cat-btn-${category}`,
-                            'group flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-all duration-300',
+                            'group relative flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-colors duration-300',
                             selectedCategory === category
-                                ? 'bg-neutral-900 text-white shadow-lg dark:bg-white dark:text-black'
+                                ? 'text-white dark:text-black'
                                 : 'text-neutral-500 hover:cursor-pointer hover:bg-neutral-100 hover:text-neutral-900 dark:text-white/50 dark:hover:bg-white/5 dark:hover:text-white',
                         ]"
                     >
