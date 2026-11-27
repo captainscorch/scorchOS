@@ -54,7 +54,7 @@ const handleCopyUrl = () => {
                 >
                 </lord-icon>
                 <span>{{ t('globalContextMenu.back') }}</span>
-                <div class="ml-auto flex items-center gap-1">
+                <div class="ml-auto flex items-center gap-1 touch:hidden">
                     <div
                         class="flex size-5 items-center justify-center rounded-sm border border-neutral-200 bg-neutral-100 text-sm text-neutral-500 dark:border-white/10 dark:bg-neutral-800/80 dark:text-neutral-400"
                     >
@@ -78,7 +78,7 @@ const handleCopyUrl = () => {
                 >
                 </lord-icon>
                 <span>{{ t('globalContextMenu.forward') }}</span>
-                <div class="ml-auto flex items-center gap-1">
+                <div class="ml-auto flex items-center gap-1 touch:hidden">
                     <div
                         class="flex size-5 items-center justify-center rounded-sm border border-neutral-200 bg-neutral-100 text-sm text-neutral-500 dark:border-white/10 dark:bg-neutral-800/80 dark:text-neutral-400"
                     >
@@ -102,7 +102,7 @@ const handleCopyUrl = () => {
                 >
                 </lord-icon>
                 <span>{{ t('globalContextMenu.reload') }}</span>
-                <div class="ml-auto flex items-center gap-1">
+                <div class="ml-auto flex items-center gap-1 touch:hidden">
                     <div
                         class="flex size-5 items-center justify-center rounded-sm border border-neutral-200 bg-neutral-100 text-sm text-neutral-500 dark:border-white/10 dark:bg-neutral-800/80 dark:text-neutral-400"
                     >

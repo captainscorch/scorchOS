@@ -62,6 +62,7 @@
         }
     },
     "commandMenu": {
+        "trigger": "Open menu",
         "placeholder": "Type a command or search...",
         "noResults": "No results found.",
         "groups": {

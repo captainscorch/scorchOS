@@ -63,6 +63,7 @@
         }
     },
     "commandMenu": {
+        "trigger": "Menü öffnen",
         "placeholder": "Befehl eingeben oder suchen...",
         "noResults": "Keine Ergebnisse gefunden.",
         "groups": {
@@ -96,8 +97,8 @@
             "deutsch": "Deutsch"
         },
         "footer": {
-            "goToPage": "Zu Seite gehen",
-            "exit": "Beenden"
+            "goToPage": "Öffnen",
+            "exit": "Schließen"
         },
         "terminal": {
             "helpHint": "Tippe {command}, um verfügbare Befehle zu sehen.",

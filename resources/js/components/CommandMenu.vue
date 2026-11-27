@@ -117,7 +117,7 @@ const handleCopyMark = () => {
                         trigger="hover"
                         target=".cmd-item--home"
                         style="width: 18px; height: 18px"
-                        class="current-color mr-1.5 ml-0.5 opacity-60 group-hover:opacity-100"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
                     >
                     </lord-icon>
                     <span>{{ t('commandMenu.pages.home') }}</span>
@@ -128,7 +128,7 @@ const handleCopyMark = () => {
                         trigger="hover"
                         target=".cmd-item--about"
                         style="width: 18px; height: 18px"
-                        class="current-color mr-1.5 ml-0.5 opacity-60 group-hover:opacity-100"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
                     >
                     </lord-icon>
                     <span>{{ t('commandMenu.pages.about') }}</span>
@@ -139,7 +139,7 @@ const handleCopyMark = () => {
                         trigger="hover"
                         target=".cmd-item--portfolio"
                         style="width: 18px; height: 18px"
-                        class="current-color mr-1.5 ml-0.5 opacity-60 group-hover:opacity-100"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
                     >
                     </lord-icon>
                     <span>{{ t('commandMenu.pages.portfolio') }}</span>
@@ -150,7 +150,7 @@ const handleCopyMark = () => {
                         trigger="hover"
                         target=".cmd-item--blog"
                         style="width: 18px; height: 18px"
-                        class="current-color mr-1.5 ml-0.5 opacity-60 group-hover:opacity-100"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
                     >
                     </lord-icon>
                     <span>{{ t('commandMenu.pages.blog') }}</span>
@@ -161,7 +161,7 @@ const handleCopyMark = () => {
                         trigger="hover"
                         target=".cmd-item--playground"
                         style="width: 18px; height: 18px"
-                        class="current-color mr-1.5 ml-0.5 opacity-60 group-hover:opacity-100"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
                     >
                     </lord-icon>
                     <span>{{ t('commandMenu.pages.playground') }}</span>
@@ -172,7 +172,7 @@ const handleCopyMark = () => {
                         trigger="hover"
                         target=".cmd-item--terminal"
                         style="width: 18px; height: 18px"
-                        class="current-color mr-1.5 ml-0.5 opacity-60 group-hover:opacity-100"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
                     >
                     </lord-icon>
                     <span>{{ t('commandMenu.pages.terminal') }}</span>
@@ -181,19 +181,19 @@ const handleCopyMark = () => {
             <CommandSeparator />
             <CommandGroup :heading="t('commandMenu.groups.social')">
                 <CommandItem value="instagram" @select="openLink('https://www.instagram.com/captainscorch')" class="group">
-                    <FontAwesomeIcon icon="fa-brands fa-instagram" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-hover:opacity-100" />
+                    <FontAwesomeIcon icon="fa-brands fa-instagram" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100" />
                     <span>{{ t('commandMenu.social.instagram') }}</span>
                 </CommandItem>
                 <CommandItem value="twitter" @select="openLink('https://x.com/captainscorch')" class="group">
-                    <FontAwesomeIcon icon="fa-brands fa-x-twitter" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-hover:opacity-100" />
+                    <FontAwesomeIcon icon="fa-brands fa-x-twitter" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100" />
                     <span>{{ t('commandMenu.social.twitter') }}</span>
                 </CommandItem>
                 <CommandItem value="linkedin" @select="openLink('https://www.linkedin.com/in/captainscorch')" class="group">
-                    <FontAwesomeIcon icon="fa-brands fa-linkedin" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-hover:opacity-100" />
+                    <FontAwesomeIcon icon="fa-brands fa-linkedin" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100" />
                     <span>{{ t('commandMenu.social.linkedin') }}</span>
                 </CommandItem>
                 <CommandItem value="github" @select="openLink('https://github.com/captainscorch')" class="group">
-                    <FontAwesomeIcon icon="fa-brands fa-github" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-hover:opacity-100" />
+                    <FontAwesomeIcon icon="fa-brands fa-github" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100" />
                     <span>{{ t('commandMenu.social.github') }}</span>
                 </CommandItem>
                 <CommandItem value="email" @select="openLink('mailto:hi@captainscor.ch')" class="group cmd-item--email">
@@ -202,7 +202,7 @@ const handleCopyMark = () => {
                         trigger="hover"
                         target=".cmd-item--email"
                         style="width: 18px; height: 18px"
-                        class="current-color mr-1.5 ml-0.5 opacity-60 group-hover:opacity-100"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
                     >
                     </lord-icon>
                     <span>{{ t('commandMenu.social.email') }}</span>
@@ -219,7 +219,7 @@ const handleCopyMark = () => {
                         y="0"
                         viewBox="0 0 56.2 46.5"
                         xml:space="preserve"
-                        class="mr-1.5 ml-[3px] h-4 w-4 opacity-60 group-hover:opacity-100"
+                        class="mr-1.5 ml-[3px] h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100"
                     >
                         <g id="XMLID_536_">
                             <path
@@ -255,11 +255,18 @@ const handleCopyMark = () => {
             <CommandSeparator />
             <CommandGroup :heading="t('commandMenu.groups.settings')">
                 <CommandItem value="light theme mode CMD + L" @select="isDark = false" class="group">
-                    <FontAwesomeIcon icon="fa-sharp fa-light fa-sun-bright" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-hover:opacity-100" />
+                    <FontAwesomeIcon
+                        icon="fa-sharp fa-light fa-sun-bright"
+                        class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100"
+                    />
                     <span>{{ t('commandMenu.settings.light') }}</span>
                     <div class="ml-auto flex items-center justify-end">
-                        <FontAwesomeIcon v-if="!isDark" icon="fa-sharp fa-light fa-check" class="mr-4 h-4 w-4 opacity-60 group-hover:opacity-100" />
-                        <div class="flex items-center gap-1">
+                        <FontAwesomeIcon
+                            v-if="!isDark"
+                            icon="fa-sharp fa-light fa-check"
+                            class="mr-4 h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100"
+                        />
+                        <div class="flex items-center gap-1 touch:hidden">
                             <div
                                 class="flex size-5 items-center justify-center rounded-sm border border-neutral-200 bg-neutral-100 text-sm text-neutral-500 dark:border-white/10 dark:bg-neutral-800/80 dark:text-neutral-400"
                             >
@@ -275,11 +282,15 @@ const handleCopyMark = () => {
                     </div>
                 </CommandItem>
                 <CommandItem value="dark theme mode CMD + D" @select="isDark = true" class="group">
-                    <FontAwesomeIcon icon="fa-sharp fa-light fa-moon" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-hover:opacity-100" />
+                    <FontAwesomeIcon icon="fa-sharp fa-light fa-moon" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100" />
                     <span>{{ t('commandMenu.settings.dark') }}</span>
                     <div class="ml-auto flex items-center justify-end">
-                        <FontAwesomeIcon v-if="isDark" icon="fa-sharp fa-light fa-check" class="mr-4 h-4 w-4 opacity-60 group-hover:opacity-100" />
-                        <div class="flex items-center gap-1">
+                        <FontAwesomeIcon
+                            v-if="isDark"
+                            icon="fa-sharp fa-light fa-check"
+                            class="mr-4 h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100"
+                        />
+                        <div class="flex items-center gap-1 touch:hidden">
                             <div
                                 class="flex size-5 items-center justify-center rounded-sm border border-neutral-200 bg-neutral-100 text-sm text-neutral-500 dark:border-white/10 dark:bg-neutral-800/80 dark:text-neutral-400"
                             >
@@ -307,7 +318,7 @@ const handleCopyMark = () => {
                         <FontAwesomeIcon
                             v-if="locale === 'en'"
                             icon="fa-sharp fa-light fa-check"
-                            class="h-4 w-4 opacity-60 group-hover:opacity-100"
+                            class="h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100"
                         />
                     </div>
                 </CommandItem>
@@ -324,18 +335,18 @@ const handleCopyMark = () => {
                         <FontAwesomeIcon
                             v-if="locale === 'de'"
                             icon="fa-sharp fa-light fa-check"
-                            class="h-4 w-4 opacity-60 group-hover:opacity-100"
+                            class="h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100"
                         />
                     </div>
                 </CommandItem>
             </CommandGroup>
         </CommandList>
         <div class="border-t border-neutral-200 bg-white/70 px-3 py-2 dark:border-neutral-800 dark:bg-neutral-900/50">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-4 whitespace-nowrap">
                 <div class="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-200">
                     <span>&copy; {{ year }} Daniel Schmier</span>
                 </div>
-                <div class="flex items-center gap-4 text-[10px] text-neutral-400 dark:text-neutral-400">
+                <div class="flex items-center gap-4 text-[10px] text-neutral-400 dark:text-neutral-400 touch:hidden">
                     <div class="flex items-center gap-1">
                         <span class="text-neutral-500 dark:text-neutral-400">{{ t('commandMenu.footer.goToPage') }}</span>
                         <div
