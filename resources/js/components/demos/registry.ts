@@ -33,4 +33,6 @@ export const COMPONENT_TO_PLAYGROUND_ID: Record<string, string> = {
     HoverIntentDemo: 'hover-intent',
     OptimisticUndoDemo: 'optimistic-undo',
     CommandMenuEtiquetteDemo: 'command-menu-etiquette',
+    GlassDemo: 'liquid-glass',
+    SlidingPillDemo: 'sliding-pill',
 };

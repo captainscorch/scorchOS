@@ -370,6 +370,72 @@ function resize(el: HTMLTextAreaElement, maxRows = 6) {
 }`,
         language: 'typescript',
     },
+    {
+        componentName: 'GlassDemo',
+        id: 'liquid-glass',
+        title: 'Liquid Glass',
+        description:
+            'Refraction, rim light and a WebGL path for video from one displacement map, positioned with feOffset only, because Safari counts filter coordinates from the document.',
+        category: 'Canvas',
+        tags: ['SVG', 'Filters', 'WebGL'],
+        code: `<!-- No x or y anywhere: Safari counts user-space coordinates from the document,
+     Chrome and Firefox from the element. Distances (dx, dy, width, height) agree. -->
+<filter id="glass" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"
+        x="0" y="0" width="1" height="1">
+  <feFlood width="348" height="232" flood-color="rgb(128, 128, 128)" result="neutral" />
+  <feImage width="348" height="232" href="lens-map.png" preserveAspectRatio="none" result="lens" />
+  <feComposite in="lens" in2="neutral" operator="over" result="map" />
+
+  <!-- Bring the content under the lens into a small box at the origin … -->
+  <feOffset in="SourceGraphic" dx="-96" dy="8" width="348" height="232" result="under-lens" />
+  <!-- Every pixel is read from (x + scale * (R - 0.5), y + scale * (G - 0.5)). -->
+  <feDisplacementMap in="under-lens" in2="map" scale="28"
+                     xChannelSelector="R" yChannelSelector="G" result="glass" />
+  <feComposite in="glass" in2="lens" operator="in" result="clipped" />
+
+  <!-- … and put it back where the glass sits. Dragging changes only dx and dy. -->
+  <feOffset in="clipped" dx="96" dy="-8" width="818" height="320" />
+</filter>
+
+<!-- The filter goes on a stage-sized copy of the content, not on the glass. -->
+<div class="copy" style="filter: url(#glass)">…</div>`,
+        language: 'html',
+    },
+    {
+        componentName: 'SlidingPillDemo',
+        id: 'sliding-pill',
+        title: 'Sliding Pill',
+        description:
+            'One shared highlight behind a segmented control moves to the active option on a damped spring, instead of one background per button.',
+        category: 'Motion',
+        tags: ['Vue', 'CSS', 'Spring'],
+        code: `// Mark the active button with data-active="true"; the group must be positioned.
+function measure() {
+    const target = group.value?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!target) return;
+    indicator.value = {
+        width: \`\${target.offsetWidth}px\`,
+        height: \`\${target.offsetHeight}px\`,
+        transform: \`translate(\${target.offsetLeft}px, \${target.offsetTop}px)\`,
+    };
+}
+
+watch(active, () => nextTick(measure));
+onMounted(() => {
+    measure();
+    // Labels change width with the locale and when the web font loads.
+    new ResizeObserver(measure).observe(group.value!);
+});
+
+/* A damped spring (ratio 0.85) sampled into linear(): under 1 % overshoot. */
+.indicator {
+    transition: transform 500ms var(--ease-spring), width 500ms var(--ease-spring);
+}
+@media (prefers-reduced-motion: reduce) {
+    .indicator { transition: none; }
+}`,
+        language: 'typescript',
+    },
 ];
 
 export interface PlaygroundExperiment extends PlaygroundExperimentConfig {
