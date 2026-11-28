@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AgentView from '@/components/agent/AgentView.vue';
 import CommandMenu from '@/components/CommandMenu.vue';
 import GlobalContextMenu from '@/components/GlobalContextMenu.vue';
 import { Toaster } from '@/components/ui/sonner';
@@ -49,7 +50,11 @@ let currentColor = '';
 const applyEdgeColor = () => {
     const root = document.documentElement;
     const palette = root.classList.contains('dark') ? THEME_COLORS.dark : THEME_COLORS.light;
-    const next = root.classList.contains('page-welcome') ? blend(palette.landing, palette.bottom, tailProgress()) : palette.page;
+    const next = root.classList.contains('page-welcome')
+        ? blend(palette.landing, palette.bottom, tailProgress())
+        : root.classList.contains('page-world')
+          ? palette.landing
+          : palette.page;
     if (next === currentColor) return;
 
     currentColor = next;
@@ -93,6 +98,7 @@ onBeforeUnmount(() => {
 <template>
     <GlobalContextMenu>
         <slot />
+        <AgentView />
         <CommandMenu />
         <Toaster />
     </GlobalContextMenu>

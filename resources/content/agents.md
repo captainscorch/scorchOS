@@ -15,7 +15,12 @@
   Do not construct `/en/...` or `/de/...` paths — they do not exist.
 - Blog posts and case studies expose markdown variants by appending `.md` to the canonical
   URL. Prefer the markdown when summarizing.
-- The remaining pages are HTML only; read the canonical URL directly.
+- The hub pages have markdown twins as well: `/index.md` (home), `/about.md`, `/portfolio.md`
+  and `/blog.md`. The HTML pages render in the browser, so read the twin, not the HTML.
+- The home page is shown in two ways with the same content: `/world`, a scroll-driven
+  flight, and `/classic`. `/` shows the flight unless the visitor chose the classic page,
+  and says so with `Vary`. All three share the twin `/index.md`; link to `/`.
+- The playground is HTML only.
 - The full URL list, including every case study and post, is in
   [/llms.txt](https://captainscor.ch/llms.txt) and the
   [sitemap](https://captainscor.ch/sitemap.xml).
@@ -51,11 +56,21 @@ blog and case study pages advertise that export with `rel="alternate" type="text
 
 - Blog: `/blog/{category}/{slug}.md`
 - Case studies: `/case-study/{slug}.md`
+- Hubs: `/index.md`, `/about.md`, `/portfolio.md`, `/blog.md`
 
-Language is picked from `?lang=en`, `?lang=de`, or `Accept-Language`, falling back to
-English when no translation exists. Exports strip authoring-only frontmatter and
-site-specific embed directives, and prepend a source blockquote linking back to the HTML
-page.
+The canonical address negotiates as well: a request to `/about` whose `Accept` header
+names `text/markdown` ahead of `text/html` gets the document of `/about.md`, with
+`Content-Location` pointing at the twin. Both variants of such an address send
+`Vary: Accept`. A wildcard like `*/*` alone keeps returning HTML.
+
+In the browser the same documents are one click away: the Human / Agent switch in the
+footer, or `?view=agent` on any page, shows the twin of that page as served.
+
+Language is picked from `?lang=en`, `?lang=de`, or `Accept-Language`. Without any of them
+the export is English, and it falls back to English when no translation exists. An export
+that follows `Accept-Language` says so with `Vary: Accept-Language`. Exports strip
+authoring-only frontmatter and site-specific embed directives, and prepend a source
+blockquote linking back to the HTML page.
 
 ## What agents must not automate
 

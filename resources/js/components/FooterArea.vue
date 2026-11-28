@@ -4,13 +4,15 @@ import Peel from '@/components/canvasui/Peel.vue';
 import FooterBottomBar from '@/components/FooterBottomBar.vue';
 import BodyText from '@/components/global/typography/BodyText.vue';
 import { useSocials } from '@/composables/useSocials';
+import { useTheme } from '@/composables/useTheme';
 import { setLocale } from '@/i18n';
+import { sweepTheme, type SweepOrigin } from '@/lib/theme-sweep';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { faClockEight, faLocationArrow } from '@fortawesome/sharp-light-svg-icons';
 import { faMoon, faSunBright } from '@fortawesome/sharp-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import { useDark, useIntersectionObserver, useToggle } from '@vueuse/core';
-import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useIntersectionObserver } from '@vueuse/core';
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 library.add(faLocationArrow, faClockEight, faMoon, faSunBright);
 
@@ -36,23 +38,43 @@ const formatCommitDate = (dateString: string): string => {
     return `${day}/${month}/${year}`;
 };
 
-const isDark = useDark({
-    selector: 'html',
-    attribute: 'class',
-    valueDark: 'dark',
-    valueLight: '',
-    initialValue: 'dark',
+const isDark = useTheme();
+// What the page wears right now. That is not always the visitor's own theme:
+// the world puts the page into the dark for its night and leaves it there at
+// its end, and the footer below it must not answer in the colours of the day.
+const wearsDark = ref(isDark.value);
+let themeObserver: MutationObserver | null = null;
+
+onMounted(() => {
+    const root = document.documentElement;
+
+    wearsDark.value = root.classList.contains('dark');
+    themeObserver = new MutationObserver(() => (wearsDark.value = root.classList.contains('dark')));
+    themeObserver.observe(root, { attributes: true, attributeFilter: ['class'] });
 });
-const toggleTheme = useToggle(isDark);
+
+onBeforeUnmount(() => themeObserver?.disconnect());
+
+// The other theme spreads from the switch that asked for it. The switch shows
+// what the page wears, so it turns that around: where the visitor's own theme
+// already is the one asked for, only the page has to follow.
+const toggleTheme = (origin?: SweepOrigin) =>
+    sweepTheme(() => {
+        const dark = !wearsDark.value;
+
+        isDark.value = dark;
+        document.documentElement.classList.toggle('dark', dark);
+    }, origin);
 
 // The cipher needs the colour actually painted behind the notes card to tell content from empty space
-const notesBackground = computed(() => (isDark.value ? '#000a08' : '#fafffd'));
+// By day the card is the off-white paper of the site, not a white of its own: it has to sit on the grey of the page
+const notesBackground = computed(() => (wearsDark.value ? '#000a08' : '#f2f0ef'));
 
 // Falls back to the plain card wherever the browser cannot rasterize HTML into a canvas.
 // The reveal follows the cursor, so it is pointless without one.
 const canDecrypt = ref(false);
 
-const markColor = computed(() => (isDark.value ? '#2bb193' : '#19735e'));
+const markColor = computed(() => (wearsDark.value ? '#2bb193' : '#19735e'));
 
 // The mark stays folded away until someone goes looking for it
 const markPanelRef = ref<HTMLElement | null>(null);
@@ -237,28 +259,18 @@ onMounted(async () => {
     updateClock();
     clockInterval = setInterval(updateClock, 1000);
 
+    // Asked from this site's own server, which asks GitHub and keeps the answer
+    // (RepositoryActivity): the visitor's browser contacts no one else for it.
     try {
-        const response = await fetch('https://api.github.com/repos/captainscorch/scorchOS/commits?per_page=1');
+        const response = await fetch('/commits.json');
         if (!response.ok) throw new Error('Failed to fetch commits');
 
-        const linkHeader = response.headers.get('Link');
-        if (linkHeader) {
-            const lastBlock = linkHeader.match(/<[^>]+>;\s*rel="last"/);
-            if (lastBlock) {
-                const pageMatch = lastBlock[0].match(/[?&]page=(\d+)/);
-                if (pageMatch) {
-                    totalCommitCount.value = parseInt(pageMatch[1], 10);
-                }
-            }
-        }
+        const activity: { count: number | null; last: string | null } = await response.json();
 
-        const commits = await response.json();
-        if (commits && commits.length > 0 && commits[0].commit?.author?.date) {
-            lastCommitDate.value = formatCommitDate(commits[0].commit.author.date);
-        }
-    } catch (error) {
-        console.error('Error fetching latest commit date:', error);
-        // Fallback to current date if API fails
+        totalCommitCount.value = activity.count;
+        lastCommitDate.value = formatCommitDate(activity.last ?? new Date().toISOString());
+    } catch {
+        // Without an answer the footer shows today's date and no count
         lastCommitDate.value = formatCommitDate(new Date().toISOString());
     }
 });
@@ -283,7 +295,7 @@ onUnmounted(() => {
 
             <div class="flex flex-col gap-8 lg:flex-row lg:gap-16">
                 <div
-                    class="flex min-h-[320px] flex-1 flex-col overflow-hidden rounded-3xl border border-brand-200/40 bg-brand-50/10 dark:border-brand-800/60 dark:bg-brand-950/50"
+                    class="flex min-h-[320px] flex-1 flex-col overflow-hidden rounded-3xl border border-neutral-900/10 bg-off-white dark:border-brand-800/60 dark:bg-brand-950/50"
                 >
                     <component
                         :is="canDecrypt ? DecryptReveal : 'div'"
@@ -397,7 +409,7 @@ onUnmounted(() => {
             >
                 <div class="peel-sheet h-full w-full bg-white dark:bg-black">
                     <div ref="sheetRef" class="mx-auto w-full max-w-7xl px-6 pt-10 pb-32 lg:px-8" :class="{ 'pb-28': isLandingPage }">
-                        <FooterBottomBar :is-dark="isDark" :year="year" @switch-language="switchLanguage" @toggle-theme="toggleTheme" />
+                        <FooterBottomBar :is-dark="wearsDark" :year="year" @switch-language="switchLanguage" @toggle-theme="toggleTheme" />
                     </div>
                 </div>
                 <template #under>
@@ -411,7 +423,7 @@ onUnmounted(() => {
         </div>
 
         <div v-else class="mx-auto md:pb-16">
-            <FooterBottomBar class="mb-0!" :is-dark="isDark" :year="year" @switch-language="switchLanguage" @toggle-theme="toggleTheme" />
+            <FooterBottomBar class="mb-0!" :is-dark="wearsDark" :year="year" @switch-language="switchLanguage" @toggle-theme="toggleTheme" />
 
             <!-- Everywhere the peel cannot run, the arrow is how the mark gets found -->
             <!-- The floating page nav is fixed 24px off the bottom, so the arrow has to clear
@@ -430,7 +442,7 @@ onUnmounted(() => {
                 >
                     <span class="mark-sonar pointer-events-none absolute inset-0 rounded-full border border-brand-400/40" aria-hidden="true" />
                     <svg class="mark-chevron size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
-                        <path d="M3 6l5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M3 5.5l5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                 </button>
 
@@ -486,10 +498,10 @@ onUnmounted(() => {
 @keyframes mark-nudge {
     0%,
     100% {
-        transform: translateY(-1px);
+        transform: translateY(-1.5px);
     }
     50% {
-        transform: translateY(2px);
+        transform: translateY(1.5px);
     }
 }
 

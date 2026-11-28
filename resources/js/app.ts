@@ -9,8 +9,8 @@ import { i18n } from './i18n';
 
 import GlobalLayout from '@/components/GlobalLayout.vue';
 import Loader from '@/components/Loader.vue';
-import { MotionPlugin } from '@vueuse/motion';
 import { defineElement } from '@lordicon/element';
+import { MotionPlugin } from '@vueuse/motion';
 import { ref } from 'vue';
 
 defineElement();
@@ -47,6 +47,57 @@ window.addEventListener('load', () => {
         isLoading.value = false;
     }, 1200);
 });
+
+// Smooth scrolling (app.css) is meant for jumps within a page. On a page visit
+// Inertia resets the scroll position, and with smooth scrolling that reset played
+// as a ride up through the new page. While a visit is under way, scrolling is instant.
+let scrollSettles = 0;
+
+const scrollInstantly = () => {
+    window.clearTimeout(scrollSettles);
+    document.documentElement.classList.add('scroll-instant');
+};
+
+const scrollSettled = (after: number) => {
+    window.clearTimeout(scrollSettles);
+    scrollSettles = window.setTimeout(() => document.documentElement.classList.remove('scroll-instant'), after);
+};
+
+// The reset follows the arrival of the new page, and that can be a while after the
+// response on a slow connection (the page's script still has to load). So the
+// arrival ends it; the end of the request is only the fallback for a visit that
+// leads nowhere.
+router.on('start', scrollInstantly);
+router.on('finish', () => scrollSettled(6000));
+router.on('navigate', () => scrollSettled(500));
+window.addEventListener('popstate', () => {
+    scrollInstantly();
+    scrollSettled(700);
+});
+
+// Leaving the world for another page: that page opens as a circle from the point
+// the visitor clicked, the way night spreads from the sun in the world
+// (app.css, `.world-leave`). A visit started from the keyboard opens from the middle.
+let lastPress: [number, number] | null = null;
+
+window.addEventListener('pointerdown', (event) => (lastPress = [event.clientX, event.clientY]), { capture: true, passive: true });
+window.addEventListener('keydown', () => (lastPress = null), { capture: true, passive: true });
+
+router.on('start', (event) => {
+    const root = document.documentElement;
+    const target = event.detail.visit.url.pathname;
+
+    // Only a visit that leaves the world; a restart of the world keeps the usual transition
+    if (!root.classList.contains('page-world') || target === '/' || target === '/world' || target === window.location.pathname) return;
+
+    const [x, y] = lastPress ?? [window.innerWidth / 2, window.innerHeight / 2];
+
+    root.style.setProperty('--leave-x', `${x}px`);
+    root.style.setProperty('--leave-y', `${y}px`);
+    root.classList.add('world-leave');
+});
+
+router.on('navigate', () => window.setTimeout(() => document.documentElement.classList.remove('world-leave'), 1200));
 
 console.log('Like what you see? Connect with me at https://captainscor.ch 🚀');
 
@@ -155,8 +206,13 @@ const applyScrambleEffect = (element: HTMLElement): void => {
     let isHovered = false;
     let isAnimating = false;
 
+    // A touch screen reports a tap as a hover first. iOS then waits to see whether
+    // the hover changes the page, and if it does, the tap never becomes a click:
+    // the scramble rewrote the letters, so the name needed a second tap.
+    const canHover = window.matchMedia('(hover: hover)');
+
     element.addEventListener('mouseenter', () => {
-        if (isAnimating) {
+        if (isAnimating || !canHover.matches) {
             return;
         }
         isHovered = true;

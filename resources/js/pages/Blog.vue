@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ArrowLoop from '@/components/ArrowLoop.vue';
 import CommandTrigger from '@/components/CommandTrigger.vue';
 import FooterArea from '@/components/FooterArea.vue';
 import ProgressiveBlur from '@/components/ProgressiveBlur.vue';
@@ -6,7 +7,8 @@ import TextReveal from '@/components/TextReveal.vue';
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import { useActiveIndicator } from '@/composables/useActiveIndicator';
 import { useCommandMenu } from '@/composables/useCommandMenu';
-import { usePosts } from '@/composables/usePosts';
+import { usePosts, type BlogPost } from '@/composables/usePosts';
+import { formatDate } from '@/lib/dates';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { faSparkles } from '@fortawesome/sharp-light-svg-icons';
 import { Head, Link } from '@inertiajs/vue3';
@@ -16,7 +18,7 @@ import { useI18n } from 'vue-i18n';
 
 library.add(faSparkles);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { open: openCommandMenu } = useCommandMenu();
 const { posts, getAllCategories } = usePosts();
 
@@ -58,30 +60,27 @@ const toggleCategory = (category: string | null) => {
     selectedCategory.value = selectedCategory.value === category ? null : category;
 };
 
-// Pagination
+// Pagination. A row of the index takes a fraction of the room a card took, so a page holds more.
 const breakpoints = useBreakpoints(breakpointsTailwind);
 const isMobile = breakpoints.smaller('md');
 const currentPage = ref(1);
-const perPage = computed(() => (isMobile.value ? 6 : 9));
+const perPage = computed(() => (isMobile.value ? 7 : 11));
 
 const paginatedPosts = computed(() => {
     const start = (currentPage.value - 1) * perPage.value;
     return filteredPosts.value.slice(start, start + perPage.value);
 });
 
+// The newest post of the current filter stands large above the index; further pages are index only
+const leadPost = computed(() => (currentPage.value === 1 ? (paginatedPosts.value[0] ?? null) : null));
+const indexPosts = computed(() => (leadPost.value ? paginatedPosts.value.slice(1) : paginatedPosts.value));
+
+const hrefOf = (post: BlogPost): string => `/blog/${post.category[0].toLowerCase()}/${post.slug}`;
+
 // Reset pagination when category changes
 watch(selectedCategory, () => {
     currentPage.value = 1;
 });
-
-const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-    });
-};
 </script>
 
 <template>
@@ -106,13 +105,15 @@ const formatDate = (dateString: string): string => {
             <div class="mx-auto flex w-full max-w-7xl items-center justify-between p-6 px-6 sm:px-6 md:p-6 lg:px-8">
                 <!-- Name (Top Left) -->
                 <div class="pointer-events-auto">
-                    <Link href="/" class="scramble-trigger text-sm font-bold tracking-wider text-neutral-900 uppercase dark:text-white"
+                    <Link
+                        href="/"
+                        class="scramble-trigger vt-site-name inline-block text-sm font-bold tracking-wider text-neutral-900 uppercase dark:text-white"
                         >Daniel Schmier</Link
                     >
                 </div>
 
                 <div
-                    class="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
+                    class="vt-site-nav pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
                     ref="filterGroup"
                 >
                     <span
@@ -169,58 +170,106 @@ const formatDate = (dateString: string): string => {
                 </h1>
             </div>
 
-            <!-- Blog Posts Grid -->
+            <!-- Posts: the newest one large, the rest as an index -->
             <div v-if="filteredPosts.length > 0">
-                <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    <Link
-                        v-for="post in paginatedPosts"
-                        :key="post.slug"
-                        :href="`/blog/${post.category[0].toLowerCase()}/${post.slug}`"
-                        class="group relative flex flex-col"
-                    >
-                        <!-- Lift lives on the inner layer so the hovered link keeps its own hit area -->
-                        <div
-                            class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-brand-200/40 bg-brand-50/10 p-6 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-brand-400/50 group-hover:shadow-2xl dark:border-brand-800/60 dark:bg-brand-950/50 dark:group-hover:border-brand-400/50"
+                <Link
+                    v-if="leadPost"
+                    :href="hrefOf(leadPost)"
+                    class="group block rounded-lg pb-12 outline-offset-8 focus-visible:outline-2 focus-visible:outline-brand-400 md:pb-16"
+                >
+                    <div class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-neutral-500 tabular-nums md:mb-6">
+                        <span
+                            v-for="category in leadPost.category"
+                            :key="category"
+                            class="rounded-full border border-neutral-200 bg-neutral-100 px-3 py-1 text-[10px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900/50 dark:text-neutral-300"
                         >
-                            <!-- Hover Gradient Overlay -->
-                            <div
-                                class="absolute inset-0 z-0 bg-gradient-to-br from-brand-400/5 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                            ></div>
+                            {{ t(`blog.categories.${category}`) }}
+                        </span>
+                        <time :datetime="leadPost.date">{{ formatDate(leadPost.date, 'text', locale) }}</time>
+                        <span aria-hidden="true">/</span>
+                        <span>{{ leadPost.readingTime }} {{ t('blog.readingTime') }}</span>
+                    </div>
 
-                            <!-- Categories -->
-                            <div class="relative z-10 mb-4 flex flex-wrap gap-2">
+                    <h3
+                        class="max-w-5xl font-sans text-[clamp(2rem,5.2vw,4.5rem)] leading-[1.04] font-bold tracking-[-0.02em] text-balance text-neutral-900 transition-colors duration-300 group-hover:text-neutral-600 dark:text-white dark:group-hover:text-neutral-300"
+                    >
+                        {{ leadPost.title }}
+                    </h3>
+
+                    <div class="mt-6 flex items-end justify-between gap-8 md:mt-8">
+                        <p class="max-w-[60ch] text-sm leading-relaxed text-neutral-600 md:text-base dark:text-neutral-400">
+                            {{ leadPost.excerpt }}
+                        </p>
+                        <span
+                            class="hidden size-11 shrink-0 items-center justify-center rounded-full border border-neutral-200 text-neutral-900 transition-colors duration-300 group-hover:border-neutral-900 md:flex dark:border-white/15 dark:text-white dark:group-hover:border-white"
+                        >
+                            <ArrowLoop class="[--arrow-size:0.8125rem]" />
+                        </span>
+                    </div>
+                </Link>
+
+                <!-- A row opens its excerpt on hover or focus, on screens wide enough to have a pointer over it.
+                     It grows downwards, so nothing above the pointer moves. -->
+                <ul v-if="indexPosts.length > 0" class="border-t border-neutral-200 dark:border-white/10">
+                    <li v-for="post in indexPosts" :key="post.slug" class="border-b border-neutral-200 dark:border-white/10">
+                        <Link
+                            :href="hrefOf(post)"
+                            class="group block py-5 -outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-400 md:grid md:grid-cols-[7.5rem_minmax(0,1fr)_auto_5.5rem_1rem] md:items-baseline md:gap-x-6 md:py-6"
+                        >
+                            <time
+                                :datetime="post.date"
+                                class="hidden text-xs text-neutral-500 tabular-nums transition-colors duration-300 group-hover:text-neutral-900 md:block dark:group-hover:text-white"
+                            >
+                                {{ formatDate(post.date, 'list', locale) }}
+                            </time>
+
+                            <div class="min-w-0">
+                                <h3 class="font-sans text-lg leading-snug font-bold text-neutral-900 md:text-xl dark:text-white">
+                                    {{ post.title }}
+                                </h3>
+                                <div
+                                    class="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none md:group-hover:grid-rows-[1fr] md:group-focus-visible:grid-rows-[1fr]"
+                                >
+                                    <p
+                                        class="min-h-0 max-w-[60ch] overflow-hidden text-sm leading-relaxed text-neutral-600 opacity-0 transition-opacity duration-300 motion-reduce:transition-none md:group-hover:opacity-100 md:group-focus-visible:opacity-100 dark:text-neutral-400"
+                                    >
+                                        <span class="block pt-2">{{ post.excerpt }}</span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- On a phone the row stacks: the title, then everything about it on one line -->
+                            <div
+                                class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-neutral-500 tabular-nums md:mt-0 md:justify-end"
+                            >
+                                <time :datetime="post.date" class="md:hidden">{{ formatDate(post.date, 'list', locale) }}</time>
+                                <span class="md:hidden" aria-hidden="true">/</span>
                                 <span
                                     v-for="category in post.category"
                                     :key="category"
-                                    class="cursor-default rounded-full border border-neutral-200 bg-neutral-100 px-3 py-1 text-[10px] text-neutral-600 transition-colors hover:border-neutral-300 hover:text-neutral-900 dark:border-neutral-800 dark:bg-neutral-900/50 dark:text-neutral-300 dark:hover:border-neutral-600 dark:hover:text-white"
+                                    class="rounded-full border border-neutral-200 bg-neutral-100 px-3 py-1 text-[10px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900/50 dark:text-neutral-300"
                                 >
                                     {{ t(`blog.categories.${category}`) }}
                                 </span>
+                                <span class="md:hidden" aria-hidden="true">/</span>
+                                <span class="md:hidden">{{ post.readingTime }} {{ t('blog.readingTime') }}</span>
                             </div>
 
-                            <!-- Title -->
-                            <h3
-                                class="relative z-10 mb-2 font-sans text-xl font-bold text-neutral-900 transition-colors group-hover:text-neutral-700 dark:text-white dark:group-hover:text-neutral-200"
+                            <span class="hidden text-right text-xs whitespace-nowrap text-neutral-500 tabular-nums md:block">
+                                {{ post.readingTime }} {{ t('blog.readingTime') }}
+                            </span>
+
+                            <span
+                                class="hidden text-neutral-400 transition-colors duration-300 group-hover:text-neutral-900 md:flex md:justify-end dark:text-neutral-600 dark:group-hover:text-white"
                             >
-                                {{ post.title }}
-                            </h3>
-
-                            <!-- Excerpt -->
-                            <p class="relative z-10 mb-8 line-clamp-3 flex-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-                                {{ post.excerpt }}
-                            </p>
-
-                            <!-- Footer: Date & Reading Time -->
-                            <div class="relative z-10 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-500">
-                                <span>{{ formatDate(post.date) }}</span>
-                                <span>{{ post.readingTime }} {{ t('blog.readingTime') }}</span>
-                            </div>
-                        </div>
-                    </Link>
-                </div>
+                                <ArrowLoop class="size-3" />
+                            </span>
+                        </Link>
+                    </li>
+                </ul>
 
                 <!-- Pagination -->
-                <div v-if="filteredPosts.length > perPage" class="mt-8 flex justify-center">
+                <div v-if="filteredPosts.length > perPage" class="mt-12 flex justify-center">
                     <Pagination
                         v-slot="{ page }"
                         :total="filteredPosts.length"

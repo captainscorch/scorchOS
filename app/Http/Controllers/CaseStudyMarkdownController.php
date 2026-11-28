@@ -35,6 +35,6 @@ class CaseStudyMarkdownController extends MarkdownExportController
         $htmlUrl = url("/case-study/{$slug}");
         $contents = $this->prepareMarkdownForExport($this->stripAuthoringDirectives($contents), $htmlUrl);
 
-        return $this->markdownResponse($contents, $htmlUrl);
+        return $this->markdownResponse($request, $contents, $htmlUrl);
     }
 }

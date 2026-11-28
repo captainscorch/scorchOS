@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ArrowLoop from '@/components/ArrowLoop.vue';
 import CommandTrigger from '@/components/CommandTrigger.vue';
 import FooterArea from '@/components/FooterArea.vue';
 import PrimaryButton from '@/components/global/PrimaryButton.vue';
@@ -19,7 +20,6 @@ import { useSocials } from '@/composables/useSocials';
 import { marked } from '@/utils/markdown';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { faArrowLeftLong, faArrowUpRight } from '@fortawesome/sharp-light-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { Head, Link } from '@inertiajs/vue3';
 import FsLightbox from 'fslightbox-vue';
 import 'swiper/css';
@@ -602,14 +602,16 @@ onUnmounted(() => {
             <div class="mx-auto flex w-full max-w-7xl items-center justify-between p-6 lg:px-8">
                 <!-- Name (Top Left) -->
                 <div class="pointer-events-auto">
-                    <Link href="/" class="scramble-trigger text-sm font-bold tracking-wider text-neutral-900 uppercase dark:text-white"
+                    <Link
+                        href="/"
+                        class="scramble-trigger vt-site-name inline-block text-sm font-bold tracking-wider text-neutral-900 uppercase dark:text-white"
                         >Daniel Schmier</Link
                     >
                 </div>
 
                 <!-- Centered Toggle -->
                 <div
-                    class="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
+                    class="vt-site-nav pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
                 >
                     <Link href="/portfolio">
                         <button
@@ -963,9 +965,8 @@ onUnmounted(() => {
                                     <SectionTitle as="span" class="transition-colors group-hover:text-neutral-500 dark:group-hover:text-neutral-400">
                                         {{ formatWebsiteUrl(project.website) }}
                                     </SectionTitle>
-                                    <FontAwesomeIcon
-                                        icon="fa-sharp fa-light fa-arrow-up-right"
-                                        class="text-neutral-900 transition-all duration-300 ease-out group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-neutral-500 dark:text-white dark:group-hover:text-neutral-400"
+                                    <ArrowLoop
+                                        class="size-[0.9em] text-neutral-900 group-hover:text-neutral-500 dark:text-white dark:group-hover:text-neutral-400"
                                     />
                                 </a>
                             </div>

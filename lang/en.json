@@ -77,6 +77,7 @@
             "portfolio": "Portfolio",
             "blog": "Blog",
             "playground": "Playground",
+            "world": "World",
             "terminal": "Terminal"
         },
         "social": {
@@ -92,6 +93,8 @@
         "settings": {
             "light": "Light",
             "dark": "Dark",
+            "agentView": "View as agent",
+            "humanView": "View as human",
             "english": "English",
             "deutsch": "Deutsch"
         },
@@ -131,8 +134,11 @@
         "llmsTxtTitle": "Curated site overview for AI assistants, agents and tools",
         "agentsMd": "agents.md",
         "agentsMdTitle": "Operating manual for AI agents: discovery, markdown exports, and limits",
+        "imprint": "Imprint",
+        "privacy": "Privacy",
         "markShow": "Reveal the mark",
-        "markHide": "Hide the mark"
+        "markHide": "Hide the mark",
+        "darkTheme": "Dark theme"
     },
     "showreel": {
         "title": "Showreel 2026",
@@ -146,6 +152,7 @@
         "title": "Case Studies",
         "subtitle": "Explore other projects",
         "showreel": "Watch the showreel",
+        "world": "Fly through them",
         "hero": {
             "line1": "Where design meets code,",
             "line2": "crafted with dedication and precision."
@@ -176,10 +183,12 @@
             "categories": {
                 "backend": "Backend",
                 "frontend": "Frontend",
+                "motion": "Motion",
                 "mobile": "Mobile",
                 "devOps": "Dev Ops",
                 "databases": "Databases",
                 "misc": "Misc",
+                "ai": "AI",
                 "analytics": "Analytics"
             }
         },
@@ -353,5 +362,68 @@
     "pagination": {
         "previous": "Previous",
         "next": "Next"
+    },
+    "world": {
+        "enter": "World",
+        "classic": "Classic",
+        "versions": "Version of this page",
+        "open": "Open",
+        "spines": "Jump to a case study",
+        "hero": {
+            "start": "Kassel / 51.31° N 9.48° E",
+            "holdHint": "(press and hold to look behind)",
+            "hello": "Hey, I'm Daniel.",
+            "day": "I build for clients by day",
+            "night": "and for myself by night."
+        },
+        "day": {
+            "kicker": "09:00 / client work",
+            "title": "By day",
+            "text": "Websites, shops and platforms for clients, designed and built in Kassel with {studio}, the studio I co-founded in 2018."
+        },
+        "evening": {
+            "kicker": "17:30 / evening",
+            "title": "Off the clock",
+            "text": "Gravel rides, calisthenics and strength training. And four films and four albums I keep coming back to. Check my latest watched films and favorites on my {letterboxd}.",
+            "film": "Film",
+            "album": "Album",
+            "review": "Review",
+            "poster": "Poster",
+            "rated": "My review, {stars} of 5 stars:"
+        },
+        "dusk": {
+            "line": "Then it gets dark, and I open the laptop again."
+        },
+        "night": {
+            "kicker": "21:00 / after hours",
+            "title": "By night",
+            "text": "After hours I build things of my own: a training app, a space MMO, a second dock for macOS. This is where I push my limits."
+        },
+        "outro": {
+            "title": "Somewhere in between, I sleep.",
+            "navigation": "Continue to"
+        },
+        "acts": {
+            "hero": "Morning",
+            "day": "By day",
+            "evening": "Evening",
+            "dusk": "Dusk",
+            "night": "By night",
+            "outro": "Late"
+        }
+    },
+    "agent": {
+        "switch": "Reading mode",
+        "human": "Human",
+        "agent": "Agent",
+        "copy": "Copy",
+        "copied": "Copied",
+        "raw": "Raw",
+        "loading": "Fetching…",
+        "error": "This document could not be loaded. Switch back to the human view to read the page.",
+        "hint": "An agent never sees the design. It reads this: the page's markdown twin, exactly as the server sends it.",
+        "noTwin": "{path} has no markdown twin. This is llms.txt, the map an agent falls back to.",
+        "tokens": "≈ {count} tokens",
+        "leave": "Escape returns to the page"
     }
 }

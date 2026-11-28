@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ArrowLoop from '@/components/ArrowLoop.vue';
 import CodeBlock from '@/components/CodeBlock.vue';
 import CommandTrigger from '@/components/CommandTrigger.vue';
 import { COMPONENT_TO_PLAYGROUND_ID, demoRegistry, type DemoComponent } from '@/components/demos/registry';
@@ -599,14 +600,16 @@ const activeCirclePosition = computed(() => {
             <div class="mx-auto flex w-full max-w-7xl items-center justify-between p-6 lg:px-8">
                 <!-- Name (Top Left) -->
                 <div class="pointer-events-auto">
-                    <Link href="/" class="scramble-trigger text-sm font-bold tracking-wider text-neutral-900 uppercase dark:text-white"
+                    <Link
+                        href="/"
+                        class="scramble-trigger vt-site-name inline-block text-sm font-bold tracking-wider text-neutral-900 uppercase dark:text-white"
                         >Daniel Schmier</Link
                     >
                 </div>
 
                 <!-- Centered Toggle -->
                 <div
-                    class="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
+                    class="vt-site-nav pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
                 >
                     <Link href="/blog">
                         <button
@@ -800,9 +803,8 @@ const activeCirclePosition = computed(() => {
                                     >
                                         {{ t('blog.viewInPlayground') }}
                                     </span>
-                                    <FontAwesomeIcon
-                                        icon="fa-sharp fa-light fa-arrow-up-right"
-                                        class="text-neutral-500 transition-all duration-300 ease-out group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-neutral-500 dark:text-neutral-500 dark:group-hover:text-neutral-400"
+                                    <ArrowLoop
+                                        class="size-[0.9em] text-neutral-500 group-hover:text-neutral-500 dark:text-neutral-500 dark:group-hover:text-neutral-400"
                                     />
                                 </Link>
                             </div>

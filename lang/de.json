@@ -78,6 +78,7 @@
             "portfolio": "Portfolio",
             "blog": "Blog",
             "playground": "Playground",
+            "world": "Welt",
             "terminal": "Terminal"
         },
         "social": {
@@ -93,6 +94,8 @@
         "settings": {
             "light": "Hell",
             "dark": "Dunkel",
+            "agentView": "Als Agent ansehen",
+            "humanView": "Als Mensch ansehen",
             "english": "Englisch",
             "deutsch": "Deutsch"
         },
@@ -132,8 +135,11 @@
         "llmsTxtTitle": "Kuratierter Überblick für KI-Assistenten, Agenten und Tools",
         "agentsMd": "agents.md",
         "agentsMdTitle": "Handbuch für KI-Agenten: Discovery, Markdown-Exporte und Grenzen",
+        "imprint": "Impressum",
+        "privacy": "Datenschutz",
         "markShow": "Zeichen einblenden",
-        "markHide": "Zeichen ausblenden"
+        "markHide": "Zeichen ausblenden",
+        "darkTheme": "Dunkles Design"
     },
     "showreel": {
         "title": "Showreel 2026",
@@ -147,6 +153,7 @@
         "title": "Case Studies",
         "subtitle": "Andere Projekte erkunden",
         "showreel": "Showreel ansehen",
+        "world": "Durchfliegen",
         "hero": {
             "line1": "Design trifft Code,",
             "line2": "geformt mit Hingabe und Präzision."
@@ -177,10 +184,12 @@
             "categories": {
                 "backend": "Backend",
                 "frontend": "Frontend",
+                "motion": "Motion",
                 "mobile": "Mobile",
                 "devOps": "Dev Ops",
                 "databases": "Datenbanken",
                 "misc": "Sonstiges",
+                "ai": "AI",
                 "analytics": "Analytics"
             }
         },
@@ -354,5 +363,68 @@
     "pagination": {
         "previous": "Zurück",
         "next": "Weiter"
+    },
+    "world": {
+        "enter": "Welt",
+        "classic": "Klassisch",
+        "versions": "Version dieser Seite",
+        "open": "Öffnen",
+        "spines": "Zu einer Case Study springen",
+        "hero": {
+            "start": "Kassel / 51,31° N 9,48° O",
+            "holdHint": "(gedrückt halten, um dahinter zu sehen)",
+            "hello": "Hi, ich bin Daniel.",
+            "day": "Tagsüber baue ich für",
+            "night": "Kunden, nachts für mich."
+        },
+        "day": {
+            "kicker": "09:00 / Kundenprojekte",
+            "title": "Tagsüber",
+            "text": "Websites, Shops und Plattformen für Kunden, gestaltet und gebaut in Kassel mit {studio}, dem Studio, das ich 2018 mitgegründet habe."
+        },
+        "evening": {
+            "kicker": "17:30 / abends",
+            "title": "Feierabend",
+            "text": "Gravel-Runden, Calisthenics und Krafttraining. Dazu vier Filme und vier Alben, zu denen ich immer wieder zurückkomme. Was ich zuletzt gesehen habe und meine Favoriten findest du auf meinem {letterboxd}.",
+            "film": "Film",
+            "album": "Album",
+            "review": "Rezension",
+            "poster": "Poster",
+            "rated": "Meine Rezension, {stars} von 5 Sternen:"
+        },
+        "dusk": {
+            "line": "Dann wird es dunkel, und ich klappe den Laptop wieder auf."
+        },
+        "night": {
+            "kicker": "21:00 / nach Feierabend",
+            "title": "Nachts",
+            "text": "Nach Feierabend baue ich eigene Dinge: eine Trainings-App, ein Weltraum-MMO, ein zweites Dock für macOS. Hier gehe ich an meine Grenzen."
+        },
+        "outro": {
+            "title": "Irgendwann dazwischen schlafe ich.",
+            "navigation": "Weiter zu"
+        },
+        "acts": {
+            "hero": "Morgens",
+            "day": "Tagsüber",
+            "evening": "Abends",
+            "dusk": "Dämmerung",
+            "night": "Nachts",
+            "outro": "Spät"
+        }
+    },
+    "agent": {
+        "switch": "Lesemodus",
+        "human": "Mensch",
+        "agent": "Agent",
+        "copy": "Kopieren",
+        "copied": "Kopiert",
+        "raw": "Roh",
+        "loading": "Lade…",
+        "error": "Das Dokument konnte nicht geladen werden. In der Ansicht für Menschen ist die Seite weiter lesbar.",
+        "hint": "Ein Agent sieht das Design nie. Er liest das hier: den Markdown-Zwilling der Seite, genau so, wie der Server ihn ausliefert.",
+        "noTwin": "{path} hat keinen Markdown-Zwilling. Das hier ist llms.txt, die Karte, auf die ein Agent dann zurückgreift.",
+        "tokens": "≈ {count} Tokens",
+        "leave": "Escape führt zurück zur Seite"
     }
 }

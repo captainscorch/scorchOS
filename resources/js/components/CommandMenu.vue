@@ -3,35 +3,50 @@ import Terminal from '@/components/Terminal.vue';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command';
 import { useCommandMenu } from '@/composables/useCommandMenu';
 import { useTerminal } from '@/composables/useTerminal';
+import { useTheme } from '@/composables/useTheme';
+import { useViewMode } from '@/composables/useViewMode';
+import { sweepTheme, worldOwnsTheme } from '@/lib/theme-sweep';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { faGithub, faInstagram, faLinkedin, faXTwitter } from '@fortawesome/free-brands-svg-icons';
-import { faArrowRight, faCheck, faEnvelope, faGlobe, faMoon, faSunBright, faText } from '@fortawesome/sharp-light-svg-icons';
+import { faArrowRight, faCheck, faEnvelope, faGlobe, faText } from '@fortawesome/sharp-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import { router } from '@inertiajs/vue3';
-import { useDark, useMagicKeys } from '@vueuse/core';
+import { router, usePage } from '@inertiajs/vue3';
+import { useMagicKeys } from '@vueuse/core';
 import { CornerDownLeft } from 'lucide-vue-next';
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import 'vue-sonner/style.css';
 
 import { setLocale } from '@/i18n';
 
-library.add(faArrowRight, faInstagram, faXTwitter, faLinkedin, faGithub, faEnvelope, faMoon, faSunBright, faGlobe, faCheck, faText);
+library.add(faArrowRight, faInstagram, faXTwitter, faLinkedin, faGithub, faEnvelope, faGlobe, faCheck, faText);
 
 const { t, locale } = useI18n();
 const { isOpen, close, toggle } = useCommandMenu();
+
+// The world sets light and dark by its own time of day, so the two theme entries are left out there
+const page = usePage();
+const isWorld = computed(() => page.component === 'World');
 const { isOpen: isTerminalOpen, open: openTerminal, close: closeTerminal } = useTerminal();
 
-const isDark = useDark({
-    selector: 'html',
-    attribute: 'class',
-    valueDark: 'dark',
-    valueLight: '',
-    initialValue: 'dark',
-});
+const { isAgent, setMode } = useViewMode();
+
+const isDark = useTheme();
 
 const year = new Date().getFullYear();
+
+// From the menu and the keyboard the other theme comes down from the top of the screen
+const setDark = (next: boolean) => {
+    if (isDark.value === next) return;
+
+    // In the world the choice is only kept for the other pages; there is nothing to sweep
+    if (worldOwnsTheme()) {
+        isDark.value = next;
+    } else {
+        sweepTheme(() => (isDark.value = next));
+    }
+};
 
 // Sound effect for theme toggle
 const playThemeSound = () => {
@@ -57,12 +72,12 @@ useMagicKeys({
 
         if (e.key === 'l' && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();
-            isDark.value = false;
+            setDark(false);
         }
 
         if (e.key === 'd' && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();
-            isDark.value = true;
+            setDark(true);
         }
     },
 });
@@ -121,6 +136,17 @@ const handleCopyMark = () => {
                     >
                     </lord-icon>
                     <span>{{ t('commandMenu.pages.home') }}</span>
+                </CommandItem>
+                <CommandItem value="world" @select="navigateTo('world')" class="group cmd-item--world">
+                    <lord-icon
+                        src="/icons/system-outline-27-globe.json"
+                        trigger="hover"
+                        target=".cmd-item--world"
+                        style="width: 18px; height: 18px"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
+                    >
+                    </lord-icon>
+                    <span>{{ t('commandMenu.pages.world') }}</span>
                 </CommandItem>
                 <CommandItem value="about" @select="navigateTo('about')" class="group cmd-item--about">
                     <lord-icon
@@ -254,11 +280,30 @@ const handleCopyMark = () => {
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup :heading="t('commandMenu.groups.settings')">
-                <CommandItem value="light theme mode CMD + L" @select="isDark = false" class="group">
-                    <FontAwesomeIcon
-                        icon="fa-sharp fa-light fa-sun-bright"
-                        class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100"
-                    />
+                <CommandItem
+                    value="agent view human machine markdown"
+                    @select="runCommand(() => setMode(isAgent ? 'human' : 'agent'))"
+                    class="group cmd-item--agent"
+                >
+                    <lord-icon
+                        src="/icons/system-outline-2512-ai-chip.json"
+                        trigger="hover"
+                        target=".cmd-item--agent"
+                        style="width: 18px; height: 18px"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
+                    >
+                    </lord-icon>
+                    <span>{{ t(isAgent ? 'commandMenu.settings.humanView' : 'commandMenu.settings.agentView') }}</span>
+                </CommandItem>
+                <CommandItem v-if="!isWorld" value="light theme mode CMD + L" @select="setDark(false)" class="group cmd-item--light">
+                    <lord-icon
+                        src="/icons/system-outline-804-sun.json"
+                        trigger="hover"
+                        target=".cmd-item--light"
+                        style="width: 18px; height: 18px"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
+                    >
+                    </lord-icon>
                     <span>{{ t('commandMenu.settings.light') }}</span>
                     <div class="ml-auto flex items-center justify-end">
                         <FontAwesomeIcon
@@ -281,8 +326,15 @@ const handleCopyMark = () => {
                         </div>
                     </div>
                 </CommandItem>
-                <CommandItem value="dark theme mode CMD + D" @select="isDark = true" class="group">
-                    <FontAwesomeIcon icon="fa-sharp fa-light fa-moon" class="mr-1.5 ml-0.5 h-4 w-4 opacity-60 group-data-[highlighted]:opacity-100" />
+                <CommandItem v-if="!isWorld" value="dark theme mode CMD + D" @select="setDark(true)" class="group cmd-item--dark">
+                    <lord-icon
+                        src="/icons/system-outline-4183-moon.json"
+                        trigger="hover"
+                        target=".cmd-item--dark"
+                        style="width: 18px; height: 18px"
+                        class="current-color mr-1.5 ml-0.5 opacity-60 group-data-[highlighted]:opacity-100"
+                    >
+                    </lord-icon>
                     <span>{{ t('commandMenu.settings.dark') }}</span>
                     <div class="ml-auto flex items-center justify-end">
                         <FontAwesomeIcon

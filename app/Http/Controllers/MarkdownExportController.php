@@ -30,23 +30,41 @@ abstract class MarkdownExportController extends Controller
      */
     protected const SOURCE_FALLBACK_TITLE = 'View page';
 
+    /**
+     * Languages an export exists in. The first one answers a client that
+     * states no preference or one the site does not speak.
+     */
+    private const LOCALES = ['en', 'de'];
+
     protected function resolveLocale(Request $request): string
     {
-        $lang = $request->query('lang');
-        if (is_string($lang) && in_array($lang, ['en', 'de'], true)) {
-            return $lang;
-        }
-
-        return $request->getPreferredLanguage(['de', 'en']) ?: 'en';
+        return $this->localeFromQuery($request)
+            ?? $request->getPreferredLanguage(self::LOCALES)
+            ?? self::LOCALES[0];
     }
 
-    protected function markdownResponse(string $contents, string $htmlUrl): Response
+    protected function markdownResponse(Request $request, string $contents, string $htmlUrl): Response
     {
-        return response($contents, 200, [
+        $response = response($contents, 200, [
             'Content-Type' => 'text/markdown; charset=UTF-8',
             'Cache-Control' => 'public, max-age=3600',
             'Link' => '<'.$htmlUrl.'>; rel="alternate"; type="text/html"',
         ]);
+
+        // With `?lang=` the address names the language itself; without it
+        // the same address answers in the language the client prefers.
+        if ($this->localeFromQuery($request) === null) {
+            $response->setVary('Accept-Language', false);
+        }
+
+        return $response;
+    }
+
+    private function localeFromQuery(Request $request): ?string
+    {
+        $lang = $request->query('lang');
+
+        return is_string($lang) && in_array($lang, self::LOCALES, true) ? $lang : null;
     }
 
     /**

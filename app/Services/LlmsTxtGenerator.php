@@ -62,10 +62,10 @@ final class LlmsTxtGenerator
         $siteBlock = <<<MARKDOWN
 ## Site
 
-- [Home]({$u}/): Landing and overview.
-- [About]({$u}/about): About me / CV.
-- [Portfolio]({$u}/portfolio): Selected case studies and personal projects.
-- [Blog]({$u}/blog): Articles and insights on design, development and beyond.
+- [Home]({$u}/) · [Markdown]({$u}/index.md): Landing and overview.
+- [About]({$u}/about) · [Markdown]({$u}/about.md): About me / CV.
+- [Portfolio]({$u}/portfolio) · [Markdown]({$u}/portfolio.md): Selected case studies and personal projects.
+- [Blog]({$u}/blog) · [Markdown]({$u}/blog.md): Articles and insights on design, development and beyond.
 - [Playground]({$u}/playground): Experiments and interactive demos.
 
 MARKDOWN;

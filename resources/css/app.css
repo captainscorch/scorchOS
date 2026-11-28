@@ -81,6 +81,7 @@
     --radius-xl: calc(var(--radius) + 4px);
     /* Basic Brand Colors */
     --color-brand: #2ab193;
+    --color-sun: #fe3312;
     --color-off-white: #f2f0ef;
     --color-teal-black: #040e0c;
     /* Brand Palette */
@@ -180,6 +181,11 @@
         scroll-behavior: smooth;
     }
 
+    /* A page visit arrives at the top at once (app.ts) */
+    html.scroll-instant {
+        scroll-behavior: auto;
+    }
+
     .page-welcome {
         --page-gradient: linear-gradient(160deg, #f2f0ef 0%, rgb(242 240 239) 50%, rgb(229 228 228) 80%, rgb(42 177 147) 100%);
         @apply bg-background;
@@ -190,6 +196,33 @@
         --page-gradient: linear-gradient(160deg, #040e0c 0%, rgb(1 2 2) 50%, rgb(9 28 25) 80%, #11473b 100%);
         @apply bg-background;
         background-image: var(--page-gradient);
+    }
+
+    /* The world paints its own sky, so the page around it stays one flat colour.
+       The gradient variable keeps the peel sheet in the footer on that colour. */
+    .page-world {
+        --page-gradient: linear-gradient(var(--background), var(--background));
+        @apply bg-background;
+    }
+
+    /* Agent view: the page stays where it is, hidden and locked, so switching back
+       returns to the same scroll position. */
+    /* Inside the world the pointer is drawn by the page (WorldExperience.vue) */
+    .world-cursor-on [data-world-cursor],
+    .world-cursor-on [data-world-cursor] * {
+        cursor: none !important;
+    }
+
+    .world-dragging {
+        user-select: none;
+    }
+
+    .view-agent {
+        overflow: hidden;
+    }
+
+    .view-agent #app {
+        visibility: hidden;
     }
 
     /* The peel sheet is the page floor, so it carries the same gradient, sized to the
@@ -261,7 +294,19 @@
     font-style: oblique 10deg;
 }
 
-/* Page transition */
+/* Knocks the page colour out around small text that sits on a busy picture,
+   the way a map sets its place names. */
+@utility text-halo {
+    text-shadow:
+        0 0 2px var(--background),
+        0 0 5px var(--background),
+        0 0 10px var(--background),
+        0 0 18px var(--background);
+}
+
+/* Page transition: the page steps back and blurs out quickly, the next one comes
+   forward into focus. The name, the navigation and the command trigger are the
+   same on every page, so they stay where they are and only change their content. */
 @keyframes tech-zoom-out {
     0% {
         transform: scale(1);
@@ -269,17 +314,17 @@
         filter: blur(0);
     }
     100% {
-        transform: scale(0.9);
+        transform: scale(0.96);
         opacity: 0;
-        filter: blur(12px);
+        filter: blur(10px);
     }
 }
 
 @keyframes tech-zoom-in {
     0% {
-        transform: scale(1.1);
+        transform: scale(1.04);
         opacity: 0;
-        filter: blur(12px);
+        filter: blur(10px);
     }
     100% {
         transform: scale(1);
@@ -289,15 +334,176 @@
 }
 
 ::view-transition-old(root) {
-    animation: 600ms cubic-bezier(0.16, 1, 0.3, 1) both tech-zoom-out;
+    animation: 280ms cubic-bezier(0.4, 0, 1, 1) both tech-zoom-out;
     z-index: 1;
     transform-origin: center;
 }
 
 ::view-transition-new(root) {
-    animation: 600ms cubic-bezier(0.16, 1, 0.3, 1) both tech-zoom-in;
+    animation: 620ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both tech-zoom-in;
     z-index: 2;
     transform-origin: center;
+}
+
+.vt-site-name {
+    view-transition-name: site-name;
+}
+
+.vt-site-nav {
+    view-transition-name: site-nav;
+}
+
+.vt-site-trigger {
+    view-transition-name: site-trigger;
+}
+
+::view-transition-group(site-name),
+::view-transition-group(site-nav),
+::view-transition-group(site-trigger) {
+    animation-duration: 480ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 3;
+}
+
+/* The navigation changes its width from page to page; old and new content fade
+   through each other at their own size instead of being stretched */
+::view-transition-old(site-nav),
+::view-transition-new(site-nav) {
+    height: 100%;
+    object-fit: none;
+    object-position: center;
+}
+
+/* Classic and World are two pages with the same switch. Its pill has one name on
+   both, so it slides from one label to the other while the page changes; the
+   labels stay above it. */
+.vt-version-pill {
+    view-transition-name: version-pill;
+}
+
+.vt-version-classic {
+    view-transition-name: version-classic;
+}
+
+.vt-version-world {
+    view-transition-name: version-world;
+}
+
+::view-transition-group(version-pill) {
+    animation-duration: 480ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 4;
+}
+
+::view-transition-group(version-classic),
+::view-transition-group(version-world) {
+    animation-duration: 480ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 5;
+}
+
+/* The arrow of a link that leads elsewhere (ArrowLoop.vue). Two copies share one
+   small window: on hover the first leaves through the upper right corner and the
+   second follows it in from the lower left, once. */
+.arrow-loop {
+    position: relative;
+    display: inline-grid;
+    flex-shrink: 0;
+    overflow: hidden;
+    place-items: center;
+    /* As tall as a capital letter of the text beside it, whatever size that text has.
+       Where it stands alone, in a button, --arrow-size sets it. */
+    width: var(--arrow-size, 0.68em);
+    height: var(--arrow-size, 0.68em);
+}
+
+.arrow-loop > * {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.arrow-loop > :last-child {
+    transform: translate(-120%, 120%);
+}
+
+:is(a, button):is(:hover, :focus-visible) .arrow-loop > :first-child {
+    transform: translate(120%, -120%);
+}
+
+:is(a, button):is(:hover, :focus-visible) .arrow-loop > :last-child {
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arrow-loop > * {
+        transition-duration: 0.01s;
+    }
+}
+
+/* A window over the page (the terminal) holds the page behind it still */
+html.scroll-locked,
+html.scroll-locked body {
+    overflow: hidden;
+}
+
+/* While a transition plays, a click reaches the page underneath, not its picture */
+::view-transition {
+    pointer-events: none;
+}
+
+/* The scramble (app.ts) rewrites a link's letters on every frame. A press that
+   starts on a letter must still end as a click on the link after that letter has
+   been replaced, so the letters themselves take no pointer. */
+.scramble-effect {
+    pointer-events: none;
+}
+
+/* Leaving the world (app.ts): the next page opens as a circle from the point the
+   visitor clicked, the way night spreads from the sun in the world. The world
+   stays as it was underneath until the circle has covered it. */
+@keyframes world-leave {
+    from {
+        clip-path: circle(0 at var(--leave-x, 50%) var(--leave-y, 50%));
+    }
+    to {
+        clip-path: circle(150vmax at var(--leave-x, 50%) var(--leave-y, 50%));
+    }
+}
+
+.world-leave::view-transition-old(root) {
+    animation: none;
+}
+
+.world-leave::view-transition-new(root) {
+    animation: 820ms cubic-bezier(0.65, 0, 0.35, 1) both world-leave;
+    mix-blend-mode: normal;
+}
+
+/* A change of theme spreads as a circle (theme-sweep.ts): no zoom, no blur, and
+   the header is part of the same picture */
+.theme-sweep::view-transition-old(root),
+.theme-sweep::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+.theme-sweep .vt-site-name,
+.theme-sweep .vt-site-nav,
+.theme-sweep .vt-site-trigger,
+.theme-sweep .vt-version-pill,
+.theme-sweep .vt-version-classic,
+.theme-sweep .vt-version-world {
+    view-transition-name: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
 }
 
 /* Typography. Interactive demos embedded in posts keep their own utilities, hence the :not() guards. */

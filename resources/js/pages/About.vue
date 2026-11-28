@@ -9,13 +9,14 @@ import ProgressiveBlur from '@/components/ProgressiveBlur.vue';
 import SkillsModal from '@/components/SkillsModal.vue';
 import { useActiveIndicator } from '@/composables/useActiveIndicator';
 import { useCommandMenu } from '@/composables/useCommandMenu';
+import { useSkills } from '@/composables/useSkills';
 import { useSocials } from '@/composables/useSocials';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { faArrowsFromLine, faArrowsToLine, faMinus, faPlus, faTimes } from '@fortawesome/sharp-light-svg-icons';
 import { faDot } from '@fortawesome/sharp-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 library.add(faMinus, faPlus, faTimes, faArrowsToLine, faArrowsFromLine, faDot);
@@ -26,7 +27,7 @@ const props = defineProps<{
 
 defineEmits(['close']);
 
-const { t, tm, locale } = useI18n();
+const { t, te, tm, locale } = useI18n();
 const { open: openCommandMenu } = useCommandMenu();
 const socials = useSocials();
 
@@ -137,25 +138,47 @@ const scrollToSection = (id: string) => {
     }
 };
 
-onMounted(() => {
-    const observer = new IntersectionObserver(
-        (entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    activeSection.value = entry.target.id;
-                }
-            });
-        },
-        {
-            rootMargin: '-40% 0px -40% 0px',
-            threshold: 0,
-        },
-    );
+// The active section is the last one whose top has passed a line 40 % down the
+// view. Read from the scroll position on every scroll: a short first section
+// never crosses the middle of the screen, so watching for that left the marker
+// on the second section after scrolling back to the top.
+const SECTIONS = ['bio', 'skills', 'approach'];
+let sectionFrame = 0;
 
-    ['bio', 'skills', 'approach'].forEach((id) => {
+const syncActiveSection = () => {
+    sectionFrame = 0;
+
+    const container = props.isOverlay ? document.getElementById('overlay-container') : null;
+    const top = container?.getBoundingClientRect().top ?? 0;
+    const line = top + (container?.clientHeight ?? window.innerHeight) * 0.4;
+    let current = SECTIONS[0];
+
+    for (const id of SECTIONS) {
         const element = document.getElementById(id);
-        if (element) observer.observe(element);
-    });
+
+        if (element && element.getBoundingClientRect().top <= line) {
+            current = id;
+        }
+    }
+
+    activeSection.value = current;
+};
+
+const onSectionScroll = () => {
+    sectionFrame ||= requestAnimationFrame(syncActiveSection);
+};
+
+let sectionScroller: HTMLElement | Window | null = null;
+
+onMounted(() => {
+    sectionScroller = (props.isOverlay ? document.getElementById('overlay-container') : null) ?? window;
+    sectionScroller.addEventListener('scroll', onSectionScroll, { passive: true });
+    syncActiveSection();
+});
+
+onBeforeUnmount(() => {
+    sectionScroller?.removeEventListener('scroll', onSectionScroll);
+    cancelAnimationFrame(sectionFrame);
 });
 
 onUnmounted(() => {});
@@ -346,45 +369,18 @@ const formatSingleDate = (dateString: string): string => {
     return dateString;
 };
 
+// The skills are the content of skills.js; the editor behind "View skills as code"
+// edits that same file, so this section follows it.
+const { skills: skillFile } = useSkills();
+
 const skills = computed(() => ({
-    designTools: ['Figma', 'Adobe CC', 'Photoshop', 'Illustrator', 'InDesign', 'After Effects', 'Premiere Pro'],
-    codeLanguages: ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'PHP', 'Blade', 'Liquid', 'SQL'],
-    technologies: [
-        {
-            category: t('bio.skills.categories.backend'),
-            items: [
-                'PHP: Laravel, Statamic, Livewire, Filament, Nova, Jetstream, Cashier, Spark, Inertia, Horizon, PHPUnit',
-                'JS: Nuxt',
-                'Shopify: Liquid, Hydrogen (React), Oxygen, Sanity',
-            ],
-        },
-        {
-            category: t('bio.skills.categories.frontend'),
-            items: ['JS: Vue.js, Alpine.js, GSAP, Three.js', 'CSS: Tailwind, shadcn-vue, Bootstrap'],
-        },
-        {
-            category: t('bio.skills.categories.mobile'),
-            items: ['Capacitor, iOS, Xcode, TestFlight, Swift (native plugins)'],
-        },
-        {
-            category: t('bio.skills.categories.devOps'),
-            items: ['CLI, Git, GitHub Actions, CI/CD, AWS, Hetzner, Cloudflare, Docker, S3, EC2, Nginx, Node.js, Vite, Valet, Envoyer, Forge'],
-        },
-        {
-            category: t('bio.skills.categories.databases'),
-            items: ['MySQL, SQLite, GraphQL'],
-        },
-        {
-            category: t('bio.skills.categories.misc'),
-            items: ['Homebrew, Prompt Engineering, Agents, MCP, Claude Code (CLI), Claude API, OpenAI API, Cursor'],
-        },
-        {
-            category: t('bio.skills.categories.analytics'),
-            items: [
-                'Google Analytics, Google Tag Manager, Google Search Console, Google Lighthouse, PageSpeed Insights, Conversions API, Google Consent Mode, Cloudflare Web Analytics, Microsoft Clarity, Meta Pixel, Hotjar',
-            ],
-        },
-    ],
+    designTools: skillFile.value.designTools,
+    codeLanguages: skillFile.value.codeLanguages,
+    technologies: skillFile.value.technologies.map((group) => ({
+        // Categories the site knows are named in the visitor's language; one a visitor adds keeps its own name
+        category: te(`bio.skills.categories.${group.key}`) ? t(`bio.skills.categories.${group.key}`) : group.key,
+        items: group.rows.map((row) => (row.label ? `${row.label}: ${row.items.join(', ')}` : row.items.join(', '))),
+    })),
 }));
 </script>
 
@@ -415,14 +411,16 @@ const skills = computed(() => ({
             <div class="mx-auto flex w-full max-w-7xl items-center justify-between p-6 lg:px-8">
                 <!-- Name (Top Left) -->
                 <div class="pointer-events-auto">
-                    <Link href="/" class="scramble-trigger text-sm font-bold tracking-wider text-neutral-900 uppercase dark:text-white"
+                    <Link
+                        href="/"
+                        class="scramble-trigger vt-site-name inline-block text-sm font-bold tracking-wider text-neutral-900 uppercase dark:text-white"
                         >Daniel Schmier</Link
                     >
                 </div>
 
                 <!-- Centered Toggle -->
                 <div
-                    class="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
+                    class="vt-site-nav pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
                     ref="sectionToggle"
                 >
                     <span

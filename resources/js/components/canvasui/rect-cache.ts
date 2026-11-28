@@ -8,7 +8,8 @@ export interface RectCache {
   destroy: () => void;
 }
 
-const EMPTY = new DOMRect(0, 0, 0, 0);
+// Made on first use: DOMRect only exists in a browser, and this module is also loaded by the server renderer
+let empty: DOMRect | null = null;
 
 export function createRectCache(element: Element): RectCache {
   let rect: DOMRect | null = null;
@@ -27,7 +28,7 @@ export function createRectCache(element: Element): RectCache {
 
   return {
     get current() {
-      if (destroyed) return EMPTY;
+      if (destroyed) return (empty ??= new DOMRect(0, 0, 0, 0));
       if (!rect) rect = element.getBoundingClientRect();
       return rect;
     },

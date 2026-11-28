@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useModalWindow } from '@/composables/useModalWindow';
+import { useSkills } from '@/composables/useSkills';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { faCompress, faExpand, faTimes } from '@fortawesome/sharp-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import hljs from 'highlight.js/lib/core';
 import javascript from 'highlight.js/lib/languages/javascript';
 import 'highlight.js/styles/github-dark.css';
-import { onMounted, onUnmounted, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 library.add(faTimes, faCompress, faExpand);
 
@@ -39,7 +40,27 @@ const {
     toggleFullscreen,
     resetPosition,
     setInitialSize,
-} = useModalWindow(800, 612);
+    // On a large screen the window leaves the top of the page free: that is where the skills are
+} = useModalWindow(800, window.innerWidth >= 768 ? Math.min(612, Math.max(340, window.innerHeight - 340)) : 612);
+
+// False while the window is being put in its place: it appears there, it does not travel there
+const isPlaced = ref(false);
+
+// The file changes the skills on the page, so the page shows them while the
+// window is open: the section moves to the top and the window sits below it.
+const showSkillsAbove = () => {
+    if (window.innerWidth < 768 || !_modalRef.value) return;
+
+    const section = document.getElementById('skills');
+
+    if (section) {
+        window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY - 112, behavior: 'instant' });
+    }
+
+    const bounds = _modalRef.value.getBoundingClientRect();
+
+    modalPosition.value = { x: Math.round((window.innerWidth - bounds.width) / 2), y: Math.round(window.innerHeight - bounds.height - 24) };
+};
 
 const handleKeydown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -59,9 +80,11 @@ watch(
     () => props.isOpen,
     (isOpen) => {
         if (!isOpen) {
-            resetPosition();
+            // The window keeps its place while it fades out; it is put back on the next opening
             unlockBodyScroll();
         } else {
+            isPlaced.value = false;
+            resetPosition();
             setInitialSize();
             lockBodyScroll();
         }
@@ -77,161 +100,125 @@ onUnmounted(() => {
     unlockBodyScroll();
 });
 
-const skillsData = {
-    languages: ['German (native)', 'English (professional, C2)'],
-    codeLanguages: ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'PHP', 'Blade', 'Liquid', 'SQL'],
-    technologies: {
-        backend: {
-            php: ['Laravel', 'Statamic', 'Livewire', 'Filament', 'Nova', 'Jetstream', 'Cashier', 'Spark', 'Inertia', 'Horizon', 'PHPUnit'],
-            js: ['Nuxt'],
-            shopify: ['Liquid', 'Hydrogen (React)', 'Oxygen', 'Sanity'],
-        },
-        frontend: {
-            js: ['Vue.js', 'React', 'Astro', 'Alpine.js'],
-            css: ['Tailwind', 'shadcn-vue', 'Bootstrap'],
-        },
-        motion: ['Remotion', 'GSAP', 'Three.js'],
-        mobile: ['Capacitor', 'iOS', 'Xcode', 'TestFlight', 'Swift (native plugins)'],
-        devOps: [
-            'CLI',
-            'Homebrew',
-            'Git',
-            'GitHub Actions',
-            'CI/CD',
-            'AWS',
-            'Hetzner',
-            'Cloudflare',
-            'Docker',
-            'S3',
-            'EC2',
-            'Nginx',
-            'Node.js',
-            'Vite',
-            'Valet',
-            'Envoyer',
-            'Forge',
-        ],
-        databases: ['MySQL', 'SQLite', 'GraphQL'],
-        ai: ['Claude Code (CLI)', 'Claude API', 'OpenAI API', 'Agents', 'MCP', 'Prompt Engineering', 'Cursor'],
-    },
-    designTools: ['Figma', 'Adobe CC', 'Photoshop', 'Illustrator', 'InDesign', 'After Effects', 'Premiere Pro'],
-    analytics: [
-        'Google Analytics',
-        'Google Tag Manager',
-        'Google Search Console',
-        'Google Lighthouse',
-        'PageSpeed Insights',
-        'Conversions API',
-        'Google Consent Mode',
-        'Cloudflare Web Analytics',
-        'Microsoft Clarity',
-        'Meta Pixel',
-        'Hotjar',
-    ],
-    openSource: [
-        {
-            project: 'Omarchy (omarchy.org)',
-        },
-        {
-            project: 'Laravel Cashier',
-        },
-    ],
-};
+// --- The editor. skills.js is real text in a real text field: the highlighted
+// code is painted underneath it, character for character, and the field on top
+// is transparent except for its caret and selection.
+const { source, problem, isModified, reset } = useSkills();
 
-const formatSkillsAsCode = () => {
-    return `// Skills & Technologies
+const LINE_HEIGHT = 24;
+const PADDING = 16;
 
-// 01 LANGUAGES
-const languages = [
-${skillsData.languages.map((lang) => `  "${lang}"`).join(',\n')}
-];
+const field = ref<HTMLTextAreaElement | null>(null);
+const scroller = ref<HTMLElement | null>(null);
+const cursor = ref({ line: 1, column: 1 });
+const isFocused = ref(false);
+const notice = ref<'saved' | 'copied' | null>(null);
 
-// 02 CODE LANGUAGES
-const codeLanguages = [
-${skillsData.codeLanguages.map((lang) => `  "${lang}"`).join(',\n')}
-];
+let noticeTimer = 0;
 
-// 03 TECHNOLOGIES
-const technologies = {
-  // Backend
-  backend: {
-    php: [
-${skillsData.technologies.backend.php.map((tech) => `      "${tech}"`).join(',\n')}
-    ],
-    js: [
-${skillsData.technologies.backend.js.map((tech) => `      "${tech}"`).join(',\n')}
-    ],
-    shopify: [
-${skillsData.technologies.backend.shopify.map((tech) => `      "${tech}"`).join(',\n')}
-    ]
-  },
-
-  // Frontend
-  frontend: {
-    js: [
-${skillsData.technologies.frontend.js.map((tech) => `      "${tech}"`).join(',\n')}
-    ],
-    css: [
-${skillsData.technologies.frontend.css.map((tech) => `      "${tech}"`).join(',\n')}
-    ]
-  },
-
-  // Motion
-  motion: [
-${skillsData.technologies.motion.map((tech) => `    "${tech}"`).join(',\n')}
-  ],
-
-  // Mobile
-  mobile: [
-${skillsData.technologies.mobile.map((tech) => `    "${tech}"`).join(',\n')}
-  ],
-
-  // Dev Ops
-  devOps: [
-${skillsData.technologies.devOps.map((tech) => `    "${tech}"`).join(',\n')}
-  ],
-
-  // Databases
-  databases: [
-${skillsData.technologies.databases.map((db) => `    "${db}"`).join(',\n')}
-  ],
-
-  // AI
-  ai: [
-${skillsData.technologies.ai.map((item) => `    "${item}"`).join(',\n')}
-  ]
-};
-
-// 04 DESIGN TOOLS
-const designTools = [
-${skillsData.designTools.map((tool) => `  "${tool}"`).join(',\n')}
-];
-
-// 05 ANALYTICS
-const analytics = [
-${skillsData.analytics.map((item) => `  "${item}"`).join(',\n')}
-];
-
-// 06 OPEN SOURCE CONTRIBUTIONS
-const openSourceContributions = [
-${skillsData.openSource.map((contrib) => `  {\n    project: "${contrib.project}",\n  }`).join(',\n')}
-];
-
-// Export all skills
-export { languages, codeLanguages, technologies, designTools, analytics, openSourceContributions };`;
-};
-
-const formatSkillsWithSyntaxHighlighting = () => {
-    const code = formatSkillsAsCode();
-
+const highlighted = computed(() => {
     try {
-        const highlighted = hljs.highlight(code, { language: 'javascript' });
-        return highlighted.value;
-    } catch (error) {
-        console.warn('Syntax highlighting failed:', error);
-        return code;
+        return hljs.highlight(source.value, { language: 'javascript' }).value;
+    } catch {
+        return source.value.replace(/[&<>]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character] ?? character);
+    }
+});
+
+const lineCount = computed(() => source.value.split('\n').length);
+
+const trackCursor = () => {
+    if (!field.value) return;
+
+    const before = field.value.value.slice(0, field.value.selectionStart).split('\n');
+
+    cursor.value = { line: before.length, column: before[before.length - 1].length + 1 };
+};
+
+const flash = (kind: 'saved' | 'copied') => {
+    notice.value = kind;
+    window.clearTimeout(noticeTimer);
+    noticeTimer = window.setTimeout(() => (notice.value = null), 1800);
+};
+
+// Typed through the browser's own editing command, so undo and redo keep working
+const insert = (text: string) => {
+    const element = field.value;
+
+    if (!element) return;
+
+    element.focus();
+
+    if (!document.execCommand('insertText', false, text)) {
+        element.setRangeText(text, element.selectionStart, element.selectionEnd, 'end');
+        source.value = element.value;
+    }
+
+    nextTick(trackCursor);
+};
+
+const onKeyDown = (event: KeyboardEvent) => {
+    const element = field.value;
+
+    if (!element || event.isComposing) return;
+
+    if (event.key === 'Tab') {
+        event.preventDefault();
+        insert('  ');
+    } else if (event.key === 'Enter') {
+        // A new line starts where the last one did, and one step further in after an opening bracket
+        event.preventDefault();
+
+        const before = element.value.slice(0, element.selectionStart);
+        const line = before.slice(before.lastIndexOf('\n') + 1);
+        const indent = /^\s*/.exec(line)?.[0] ?? '';
+
+        insert(`\n${indent}${/[[{]\s*$/.test(line) ? '  ' : ''}`);
+    } else if (event.key.toLowerCase() === 's' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        flash('saved');
     }
 };
+
+const jumpTo = (line: number, column = 1) => {
+    const element = field.value;
+
+    if (!element) return;
+
+    const lines = element.value.split('\n');
+    const offset = lines.slice(0, line - 1).reduce((sum, text) => sum + text.length + 1, 0) + Math.min(column - 1, lines[line - 1]?.length ?? 0);
+
+    element.focus();
+    element.setSelectionRange(offset, offset);
+    scroller.value?.scrollTo({ top: Math.max(0, (line - 4) * LINE_HEIGHT), behavior: 'smooth' });
+    trackCursor();
+};
+
+const copy = async () => {
+    try {
+        await navigator.clipboard.writeText(source.value);
+        flash('copied');
+    } catch {
+        // Without clipboard access the text can still be selected and copied by hand
+    }
+};
+
+const restore = () => {
+    reset();
+    nextTick(() => jumpTo(1));
+};
+
+watch(
+    () => props.isOpen,
+    (isOpen) => {
+        if (isOpen) {
+            nextTick(() => {
+                showSkillsAbove();
+                field.value?.focus({ preventScroll: true });
+                window.setTimeout(() => (isPlaced.value = true), 350);
+            });
+        }
+    },
+);
 </script>
 
 <template>
@@ -244,11 +231,7 @@ const formatSkillsWithSyntaxHighlighting = () => {
             leave-from-class="opacity-100"
             leave-to-class="opacity-0"
         >
-            <div
-                v-if="isOpen"
-                class="fixed inset-0 z-200 bg-off-white/75 backdrop-blur-xs dark:bg-teal-black/75"
-                @click="!isResizing && $emit('close')"
-            >
+            <div v-if="isOpen" class="fixed inset-0 z-200 bg-off-white/35 dark:bg-teal-black/35" @click="!isResizing && $emit('close')">
                 <Transition
                     enter-active-class="transition duration-300 ease-out"
                     enter-from-class="opacity-0 scale-95"
@@ -271,7 +254,8 @@ const formatSkillsWithSyntaxHighlighting = () => {
                             maxWidth: isFullscreen ? (windowWidth < 768 ? '100dvw' : '100vw') : '100vw',
                             maxHeight: isFullscreen ? (windowWidth < 768 ? '100dvh' : '100vh') : '100vh',
                             transform: isFullscreen ? 'none' : modalPosition.x === null ? 'translate(-50%, -50%)' : 'none',
-                            transition: isDragging || isResizing ? 'none' : 'all 0.2s ease-out',
+                            transition:
+                                isDragging || isResizing ? 'none' : isPlaced ? 'all 0.2s ease-out' : 'opacity 0.3s ease-out, scale 0.3s ease-out',
                         }"
                         @click.stop
                     >
@@ -307,36 +291,121 @@ const formatSkillsWithSyntaxHighlighting = () => {
                                         </span>
                                     </button>
                                 </div>
-                                <span class="ml-4 text-sm font-medium text-teal-100">skills.js</span>
+                                <span class="ml-4 flex items-center gap-2 text-sm font-medium text-teal-100">
+                                    skills.js
+                                    <span
+                                        class="size-1.5 rounded-full bg-teal-300 transition-opacity"
+                                        :class="isModified ? 'opacity-100' : 'opacity-0'"
+                                        title="Modified"
+                                    ></span>
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-4 text-xs text-teal-400/70" @mousedown.stop>
+                                <button
+                                    v-if="isModified"
+                                    type="button"
+                                    class="cursor-pointer transition-colors hover:text-teal-100"
+                                    title="Bring back the original file"
+                                    @click="restore"
+                                >
+                                    Reset
+                                </button>
+                                <button type="button" class="cursor-pointer transition-colors hover:text-teal-100" @click="copy">
+                                    {{ notice === 'copied' ? 'Copied' : 'Copy' }}
+                                </button>
                             </div>
                         </div>
 
-                        <div class="relative flex-1 cursor-default overflow-hidden" @mousedown.stop>
-                            <div
-                                class="absolute top-0 left-0 h-full w-12 border-r border-teal-800/40 bg-[#0a1a18] text-right font-mono text-xs leading-6 text-teal-600/60 select-none"
-                            >
-                                <div v-for="(line, index) in formatSkillsAsCode().split('\n')" :key="index" class="px-2">
-                                    {{ index + 1 }}
+                        <div
+                            ref="scroller"
+                            class="terminal-scrollbar relative flex-1 cursor-text overflow-auto bg-[#020807]"
+                            @mousedown.stop
+                            @click="field?.focus()"
+                        >
+                            <div class="relative flex min-h-full w-max min-w-full">
+                                <!-- Line numbers stay in place when a long line is scrolled sideways -->
+                                <div
+                                    class="sticky left-0 z-10 w-12 shrink-0 border-r border-teal-800/40 bg-[#0a1a18] py-4 text-right font-mono text-xs leading-6 text-teal-600/60 select-none"
+                                    aria-hidden="true"
+                                >
+                                    <div
+                                        v-for="line in lineCount"
+                                        :key="line"
+                                        class="px-2"
+                                        :class="{
+                                            'text-[#ff5f56]': problem?.line === line,
+                                            'text-teal-100': problem?.line !== line && isFocused && cursor.line === line,
+                                        }"
+                                    >
+                                        {{ line }}
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div class="terminal-scrollbar ml-12 h-full cursor-text overflow-auto bg-[#020807]">
-                                <pre
-                                    class="p-4 font-mono text-sm leading-6 whitespace-pre-wrap text-teal-50 select-text"
-                                ><code v-html="formatSkillsWithSyntaxHighlighting()"></code></pre>
+                                <div class="relative min-w-0 flex-1">
+                                    <div
+                                        v-if="isFocused"
+                                        class="pointer-events-none absolute inset-x-0 bg-teal-300/[0.045]"
+                                        :style="{ top: `${PADDING + (cursor.line - 1) * LINE_HEIGHT}px`, height: `${LINE_HEIGHT}px` }"
+                                    ></div>
+                                    <div
+                                        v-if="problem"
+                                        class="pointer-events-none absolute inset-x-0 bg-[#ff5f56]/10"
+                                        :style="{ top: `${PADDING + (problem.line - 1) * LINE_HEIGHT}px`, height: `${LINE_HEIGHT}px` }"
+                                    ></div>
+                                    <pre
+                                        class="editor-text pointer-events-none relative text-teal-50"
+                                        aria-hidden="true"
+                                    ><code v-html="highlighted + '\n'"></code></pre>
+                                    <textarea
+                                        ref="field"
+                                        v-model="source"
+                                        class="editor-text absolute inset-0 h-full w-full resize-none overflow-hidden border-0 bg-transparent text-transparent caret-teal-300 outline-none selection:bg-teal-400/30 focus:ring-0"
+                                        aria-label="skills.js"
+                                        autocomplete="off"
+                                        autocapitalize="off"
+                                        autocorrect="off"
+                                        spellcheck="false"
+                                        wrap="off"
+                                        @keydown="onKeyDown"
+                                        @keyup="trackCursor"
+                                        @click="trackCursor"
+                                        @input="trackCursor"
+                                        @select="trackCursor"
+                                        @focus="((isFocused = true), trackCursor())"
+                                        @blur="isFocused = false"
+                                    ></textarea>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="relative z-10 rounded-b-lg border-t border-teal-800/40 bg-[#0a1a18] px-4 py-3" @mousedown.stop>
-                            <div class="flex items-center justify-between text-xs text-teal-400/70">
-                                <div class="flex items-center space-x-4">
-                                    <span>JavaScript</span>
-                                    <span>UTF-8</span>
+                        <div class="relative z-10 rounded-b-lg border-t border-teal-800/40 bg-[#0a1a18] px-4 py-2.5" @mousedown.stop>
+                            <div class="flex items-center justify-between gap-4 text-xs text-teal-400/70">
+                                <!-- What the file is doing to the page: fine, saved, or the first thing wrong with it -->
+                                <button
+                                    v-if="problem"
+                                    type="button"
+                                    class="flex min-w-0 cursor-pointer items-center gap-2 text-left text-[#ff5f56]"
+                                    @click="jumpTo(problem.line, problem.column)"
+                                >
+                                    <span class="size-1.5 shrink-0 rounded-full bg-[#ff5f56]"></span>
+                                    <span class="truncate"
+                                        >Line {{ problem.line }}: {{ problem.message }}. The page keeps the last version that worked.</span
+                                    >
+                                </button>
+                                <div v-else class="flex min-w-0 items-center gap-2">
+                                    <span class="size-1.5 shrink-0 rounded-full bg-[#27c93f]"></span>
+                                    <span class="truncate">{{
+                                        notice === 'saved'
+                                            ? 'Nothing to save: the page reads this file as you type'
+                                            : isModified
+                                              ? 'Live in the Skills section of this page'
+                                              : 'No problems'
+                                    }}</span>
                                 </div>
-                                <div class="flex items-center space-x-2">
-                                    <span>{{ formatSkillsAsCode().split('\n').length }} lines</span>
-                                    <span>•</span>
-                                    <span>{{ formatSkillsAsCode().length }} characters</span>
+                                <div class="flex shrink-0 items-center gap-4">
+                                    <span class="hidden sm:inline">JavaScript</span>
+                                    <span class="hidden sm:inline">Spaces: 2</span>
+                                    <span class="tabular-nums">Ln {{ cursor.line }}, Col {{ cursor.column }}</span>
                                 </div>
                             </div>
                         </div>
@@ -390,6 +459,23 @@ const formatSkillsWithSyntaxHighlighting = () => {
 </template>
 
 <style scoped>
+/* The painted code and the text field on top of it must set every character in
+   the same place, so both take their type from this one rule */
+.editor-text {
+    margin: 0;
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 24px;
+    letter-spacing: 0;
+    tab-size: 2;
+    white-space: pre;
+}
+
+.editor-text code {
+    font: inherit;
+}
+
 :deep(.hljs) {
     background: #020807 !important;
     color: #ccfbf1 !important;

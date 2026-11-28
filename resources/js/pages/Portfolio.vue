@@ -203,14 +203,16 @@ const onLeave = (el: Element, done: () => void) => {
             <div class="mx-auto flex w-full max-w-7xl items-center justify-between p-6 lg:px-8">
                 <!-- Name (Top Left) -->
                 <div class="pointer-events-auto">
-                    <Link href="/" class="scramble-trigger text-sm font-bold tracking-wider text-neutral-900 uppercase dark:text-white"
+                    <Link
+                        href="/"
+                        class="scramble-trigger vt-site-name inline-block text-sm font-bold tracking-wider text-neutral-900 uppercase dark:text-white"
                         >Daniel Schmier</Link
                     >
                 </div>
 
                 <!-- Centered Toggle -->
                 <div
-                    class="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
+                    class="vt-site-nav pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 transform items-center gap-2 rounded-full border border-neutral-200 bg-white/80 p-1.5 shadow-2xl backdrop-blur-xs md:absolute md:bottom-auto dark:border-white/10 dark:bg-neutral-900/80"
                     ref="viewToggle"
                 >
                     <span
@@ -292,6 +294,12 @@ const onLeave = (el: Element, done: () => void) => {
                     {{ t('portfolio.showreel') }}
                     <span class="font-mono text-xs text-neutral-500 tabular-nums dark:text-white/40">1:50</span>
                 </button>
+                <Link
+                    href="/world?at=day"
+                    class="mt-8 ml-5 inline-flex items-center gap-2 border-b border-b-neutral-300/50 pb-0.5 text-sm text-neutral-600 transition-colors hover:cursor-ne-resize hover:border-b-brand-400 hover:text-neutral-900 dark:border-b-neutral-600/50 dark:text-neutral-300 dark:hover:border-b-brand-400 dark:hover:text-white"
+                >
+                    {{ t('portfolio.world') }}
+                </Link>
                 <ShowreelDialog v-model:open="isShowreelOpen" />
             </div>
 

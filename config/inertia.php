@@ -15,8 +15,12 @@ return [
     |
     */
 
+    // Off unless a deployment asks for it. The site renders in the browser: its
+    // language and theme live in the visitor's own storage, which a server
+    // cannot read, and no SSR server runs for it. The default address below is
+    // also taken on the production server (by another site's SSR server).
     'ssr' => [
-        'enabled' => true,
+        'enabled' => (bool) env('INERTIA_SSR_ENABLED', false),
         'url' => 'http://127.0.0.1:13714',
         // 'bundle' => base_path('bootstrap/ssr/ssr.mjs'),
     ],

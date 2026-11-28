@@ -16,10 +16,10 @@ const { t } = useI18n();
         @click="$emit('click')"
         :aria-label="t('commandMenu.trigger')"
         aria-haspopup="dialog"
-        class="group flex size-10 items-center justify-center rounded-full border border-neutral-200 bg-white/80 px-2 font-medium text-neutral-500 shadow-sm backdrop-blur-md transition-all hover:cursor-pointer hover:bg-neutral-100 hover:text-neutral-900 md:size-auto md:px-3 md:py-1.5 dark:border-white/10 dark:bg-neutral-900/80 dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
+        class="group vt-site-trigger flex size-10 items-center justify-center rounded-full border border-neutral-200 bg-white/80 px-2 font-medium text-neutral-500 shadow-sm backdrop-blur-md transition-all hover:cursor-pointer hover:bg-neutral-100 hover:text-neutral-900 md:size-auto md:px-3 md:py-1.5 dark:border-white/10 dark:bg-neutral-900/80 dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
     >
         <!-- Mobile: a menu mark, a full line over a short one with a blinking cursor, like a prompt waiting for input. -->
-        <svg class="menu-mark size-[18px] md:hidden" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+        <svg class="menu-mark size-[18px] text-neutral-900 md:hidden dark:text-white" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M2.5 6h13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             <path class="menu-mark__short" d="M2.5 12h13" pathLength="13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             <rect class="menu-mark__cursor text-brand-400" x="12.25" y="10.5" width="3.25" height="3" rx="0.75" fill="currentColor" />

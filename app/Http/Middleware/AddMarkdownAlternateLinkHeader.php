@@ -4,17 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\MarkdownTwin;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class AddMarkdownAlternateLinkHeader
 {
-    /**
-     * HTML pages that expose a public `{path}.md` export.
-     */
-    private const PATH_PATTERN = '#^(blog/[^/]+/[^/]+|case-study/[^/]+)$#';
-
     /**
      * @param  Closure(Request): Response  $next
      */
@@ -26,14 +22,14 @@ class AddMarkdownAlternateLinkHeader
             return $response;
         }
 
-        $path = $request->path();
-        if (str_ends_with($path, '.md') || preg_match(self::PATH_PATTERN, $path) !== 1) {
+        $twin = MarkdownTwin::ofPage($request->path());
+        if ($twin === null) {
             return $response;
         }
 
         $response->headers->set(
             'Link',
-            '<'.url('/'.$path.'.md').'>; rel="alternate"; type="text/markdown"',
+            '<'.url('/'.$twin->path).'>; rel="alternate"; type="text/markdown"',
             false,
         );
 

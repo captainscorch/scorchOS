@@ -35,6 +35,6 @@ class BlogPostMarkdownController extends MarkdownExportController
         $htmlUrl = url("/blog/{$category}/{$slug}");
         $contents = $this->prepareMarkdownForExport($this->stripAuthoringDirectives($contents), $htmlUrl);
 
-        return $this->markdownResponse($contents, $htmlUrl);
+        return $this->markdownResponse($request, $contents, $htmlUrl);
     }
 }

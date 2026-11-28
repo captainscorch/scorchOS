@@ -13,7 +13,6 @@
     \   \    |  |     |  |  |  | |      /     |  |     |   __   |        
 .----)   |   |  `----.|  `--'  | |  |\  \----.|  `----.|  |  |  |        
 |_______/     \______| \______/  | _| `._____| \______||__|  |__|        
-                                                                         
 
 Designed & developed by captainscor.ch (https://captainscor.ch)
 
@@ -34,10 +33,7 @@ Designed & developed by captainscor.ch (https://captainscor.ch)
         <meta name="description" content="Personal website, portfolio, blog, and code playground of Daniel Schmier." inertia />
 
         <meta name="theme-color" content="#040e0c">
-        
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link rel="preconnect" href="https://stats.captainscor.ch" crossorigin>
-        
+
         <link rel="manifest" href="/img/favicons/site.webmanifest" />
         <link rel="icon" type="image/png" href="/img/favicons/favicon-96x96.png" sizes="96x96" />
         <link rel="icon" type="image/svg+xml" href="/img/favicons/favicon.svg" />
@@ -62,9 +58,6 @@ Designed & developed by captainscor.ch (https://captainscor.ch)
         <meta inertia name="twitter:title" content="Daniel Schmier – Design Engineer" inertia>
         <meta name="twitter:description" content="Personal website, portfolio, blog, and code playground of Daniel Schmier." inertia>
         <meta name="twitter:image" content="{{ asset('img/captainscorch_meta.jpg') }}">
-
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=work-sans:400,500,600,700" rel="stylesheet" />
 
         @routes
         @vite(['resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
