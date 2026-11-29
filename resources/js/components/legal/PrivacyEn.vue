@@ -28,8 +28,9 @@ import StorageList from '@/components/legal/StorageList.vue';
 
     <h4>What do I use your data for?</h4>
     <p>
-        The technical data is collected to provide the website securely and without errors. I do not analyse how you use the site: this website uses
-        no analytics tools, no advertising and no tracking.
+        The technical data is collected to provide the website securely and without errors. I also count, without cookies, how often each page is
+        opened and how fast it loads (see “Audience measurement with Cloudflare Web Analytics”). This does not create a profile of you. This website
+        shows no advertising and does not follow you across other websites.
     </p>
 
     <h4>What rights do you have regarding your data?</h4>
@@ -283,6 +284,35 @@ import StorageList from '@/components/legal/StorageList.vue';
         optimisation of this website – for this the server log files must be recorded.
     </p>
 
+    <h3>Audience measurement with Cloudflare Web Analytics</h3>
+    <p>
+        This website uses Cloudflare Web Analytics to count how often each page is opened and to measure how fast the pages load. The provider is
+        Cloudflare Inc. (see section 2). For this, Cloudflare adds a script to a page as it is delivered, which your browser loads from a Cloudflare
+        server (<code>static.cloudflareinsights.com</code>).
+    </p>
+    <p>
+        According to Cloudflare, the script sets no cookies, places nothing in your browser’s storage, builds no fingerprint from your IP address or
+        browser identification and does not track individual visitors. The following is recorded:
+    </p>
+    <ul>
+        <li>the page opened, without the parameters in its address</li>
+        <li>the page you came from (referrer)</li>
+        <li>the country the request comes from</li>
+        <li>type of device, browser and operating system</li>
+        <li>measurements of how long the page took to load</li>
+    </ul>
+    <p>
+        Your browser sends the measurements to this website (<code>captainscor.ch/cdn-cgi/rum</code>), where Cloudflare receives them. As with every
+        page view, Cloudflare learns your IP address in the process. The evaluation only shows me aggregated figures by the characteristics listed and
+        goes back six months at most.
+    </p>
+    <p>
+        The legal basis is Art. 6 (1) (f) GDPR. My legitimate interest lies in knowing which content is read and whether the website loads quickly. I
+        do not ask for consent for this, because the measurement works without cookies and without comparable identifiers. If you do not want to be
+        measured, you can block the script in your browser; the website works just the same without it. For the transfer to the USA and the data
+        processing agreement, what section 2 says about Cloudflare applies.
+    </p>
+
     <h3>Enquiries by e-mail</h3>
     <p>
         If you contact me by e-mail, your enquiry including all personal data arising from it (name, enquiry) is stored and processed by me for the
@@ -310,7 +340,8 @@ import StorageList from '@/components/legal/StorageList.vue';
     <h3>Fonts, images and videos</h3>
     <p>
         The fonts, images and videos of this website are stored on its own server and are loaded from there. Loading a page does not open a connection
-        to the servers of other providers for them. No content from video platforms, map services or social networks is embedded.
+        to the servers of other providers for them; the only such connection is the one that fetches the script of the audience measurement (see
+        section 4). No content from video platforms, map services or social networks is embedded.
     </p>
 
     <h3>3D files in the playground</h3>

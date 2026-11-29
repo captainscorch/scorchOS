@@ -32,8 +32,9 @@ import StorageList from '@/components/legal/StorageList.vue';
 
     <h4>Wofür nutze ich Ihre Daten?</h4>
     <p>
-        Die technischen Daten werden erhoben, um die Website fehlerfrei und sicher bereitzustellen. Ihr Nutzungsverhalten werte ich nicht aus: Diese
-        Website verwendet keine Analyse-Tools, keine Werbung und kein Tracking.
+        Die technischen Daten werden erhoben, um die Website fehlerfrei und sicher bereitzustellen. Außerdem zähle ich ohne Cookies, wie oft welche
+        Seite aufgerufen wird und wie schnell sie lädt (siehe „Reichweitenmessung mit Cloudflare Web Analytics“). Ein Profil von Ihnen entsteht dabei
+        nicht. Diese Website zeigt keine Werbung und verfolgt Sie nicht über andere Websites hinweg.
     </p>
 
     <h4>Welche Rechte haben Sie bezüglich Ihrer Daten?</h4>
@@ -311,6 +312,35 @@ import StorageList from '@/components/legal/StorageList.vue';
         fehlerfreien Darstellung und der Optimierung dieser Website – hierzu müssen die Server-Log-Files erfasst werden.
     </p>
 
+    <h3>Reichweitenmessung mit Cloudflare Web Analytics</h3>
+    <p>
+        Diese Website nutzt Cloudflare Web Analytics, um zu zählen, wie oft welche Seite aufgerufen wird, und um zu messen, wie schnell die Seiten
+        laden. Anbieter ist die Cloudflare Inc. (siehe Abschnitt 2). Cloudflare fügt dafür beim Ausliefern einer Seite ein Script ein, das Ihr Browser
+        von einem Server von Cloudflare lädt (<code>static.cloudflareinsights.com</code>).
+    </p>
+    <p>
+        Nach Angaben von Cloudflare setzt das Script keine Cookies, legt nichts im Speicher Ihres Browsers ab, bildet keinen Fingerabdruck aus
+        IP-Adresse oder Browserkennung und verfolgt keine einzelnen Besucher. Erfasst werden:
+    </p>
+    <ul>
+        <li>die aufgerufene Seite, ohne Parameter in der Adresse</li>
+        <li>die Seite, von der Sie gekommen sind (Referrer)</li>
+        <li>das Land, aus dem der Aufruf kommt</li>
+        <li>Art des Geräts, Browser und Betriebssystem</li>
+        <li>Messwerte zur Ladezeit der Seite</li>
+    </ul>
+    <p>
+        Die Messwerte sendet Ihr Browser an diese Website (<code>captainscor.ch/cdn-cgi/rum</code>), wo Cloudflare sie entgegennimmt. Dabei erfährt
+        Cloudflare wie bei jedem Seitenaufruf Ihre IP-Adresse. Die Auswertung zeigt mir nur zusammengefasste Zahlen nach den genannten Merkmalen und
+        reicht höchstens sechs Monate zurück.
+    </p>
+    <p>
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse liegt darin zu wissen, welche Inhalte gelesen werden und ob die
+        Website schnell lädt. Eine Einwilligung frage ich dafür nicht ab, weil die Messung ohne Cookies und ohne vergleichbare Kennungen auskommt.
+        Wenn Sie die Messung nicht möchten, können Sie das Script in Ihrem Browser blockieren; die Website funktioniert ohne es genauso. Für die
+        Übermittlung in die USA und den Vertrag über Auftragsverarbeitung gilt, was in Abschnitt 2 zu Cloudflare steht.
+    </p>
+
     <h3>Anfrage per E-Mail</h3>
     <p>
         Wenn Sie mich per E-Mail kontaktieren, wird Ihre Anfrage inklusive aller daraus hervorgehenden personenbezogenen Daten (Name, Anfrage) zum
@@ -339,8 +369,8 @@ import StorageList from '@/components/legal/StorageList.vue';
     <h3>Schriften, Bilder und Videos</h3>
     <p>
         Die Schriften, Bilder und Videos dieser Website liegen auf dem eigenen Server und werden von dort geladen. Beim Laden einer Seite besteht
-        dafür keine Verbindung zu Servern anderer Anbieter. Es sind keine Inhalte von Videoplattformen, Kartendiensten oder sozialen Netzwerken
-        eingebettet.
+        dafür keine Verbindung zu Servern anderer Anbieter; die einzige ist der Abruf des Scripts der Reichweitenmessung (siehe Abschnitt 4). Es sind
+        keine Inhalte von Videoplattformen, Kartendiensten oder sozialen Netzwerken eingebettet.
     </p>
 
     <h3>3D-Dateien im Playground</h3>

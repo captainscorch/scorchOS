@@ -42,6 +42,11 @@ export interface Placement {
     side: -1 | 1;
     /** Scroll progress at which the camera frames this cover. */
     stop: number;
+    /**
+     * How it stands once the camera frames it, where that differs from how it
+     * was placed: a cover of the day or of the night turns on the approach.
+     */
+    framed?: { pitch: number; yaw: number; roll: number };
 }
 
 export interface CameraState {
@@ -208,13 +213,13 @@ export interface FlightPlan {
     length: number;
     cameraAt: (progress: number) => CameraState;
     /**
-     * The yaw of a cover while the camera stands at that point of the ground. A
-     * cover of the day or the night turns a little towards the camera as it
-     * comes close; everything else keeps the yaw it was placed with. It depends
+     * How far a cover has turned from how it was placed (0) to how it stands
+     * framed (1), while the camera is that far along the flight. Only a cover
+     * of the day or of the night turns; everything else stays at 0. It depends
      * on nothing but where the camera is, so the same spot gives the same turn
      * whichever way the flight got there.
      */
-    yawOf: (index: number, cameraX: number, cameraZ: number) => number;
+    squaringOf: (index: number, cameraZ: number) => number;
     sunElevation: (progress: number) => number;
     /** Angular radius of the sun's disc, in radians. */
     sunSize: number;
@@ -259,14 +264,15 @@ const REFERENCE_REACH = reachOf(1.6);
 const FRAMED = { outer: 0.9, inner: 0.1 };
 
 /**
- * The covers of the day and of the night turn a little with the flight, the
- * way a board beside a road seems to turn as one drives past: towards the
- * camera, by this share of the angle between where they face and where the
- * camera is, and never by more than `share` of `most` radians. Far ahead
- * (`from` units) they stand as they were placed; the turn comes in over the
- * approach and is whole when the camera is `to` units in front of them.
+ * The covers of the day and of the night turn with the flight, the way a board
+ * beside a road seems to turn as one drives up to it. Far ahead they stand as
+ * they were placed, turned towards the path. Over the last `approach` units
+ * before the camera frames one, it turns until it stands square to the camera
+ * as the camera is then, and so comes out straight on screen. All it keeps is
+ * `lean` radians towards the path, enough to still read as a board in a
+ * landscape and not as a picture laid over it.
  */
-const FACING = { share: 0.4, most: 0.5, from: 46, to: 4 };
+const FACING = { approach: 30, lean: 0.08 };
 
 /**
  * The plan is laid out for one shape of canvas, given as its width over its
@@ -371,14 +377,15 @@ export const createFlightPlan = (items: WorldItem[], aspect = 1.6): FlightPlan =
 
     const placements: Placement[] = [];
 
-    const facing = (placement: Placement, cameraX: number, cameraZ: number): number => {
-        const ahead = cameraZ - placement.z;
-        const towards = Math.atan2(cameraX - placement.x, ahead) - placement.yaw;
-        // The short way round, and no further than a board would be seen to turn
-        const difference = Math.min(FACING.most, Math.max(-FACING.most, Math.atan2(Math.sin(towards), Math.cos(towards))));
+    /** How a cover on that side of the path stands when this view frames it: square to the camera, all but its lean. */
+    const framedBy = (view: CameraState, side: number): NonNullable<Placement['framed']> => ({
+        pitch: view.pitch,
+        yaw: view.yaw - side * FACING.lean,
+        roll: view.roll,
+    });
 
-        return placement.yaw + difference * FACING.share * (1 - smoothstep(FACING.to, FACING.from, ahead));
-    };
+    /** A cover that turns on the approach knows how it stands at the end of it. */
+    const turning = (placement: Placement): Placement => ({ ...placement, framed: framedBy(cameraAt(placement.stop), placement.side) });
 
     // On a canvas narrower than the reference a cover is checked against the
     // picture it is framed in, as the camera stands at its stop: it is moved
@@ -396,8 +403,8 @@ export const createFlightPlan = (items: WorldItem[], aspect = 1.6): FlightPlan =
         const centre = dx * across[0] + dz * across[1];
         const flat = dx * ahead[0] + dz * ahead[1];
         const lift = (placement.y - view.y) * Math.sin(view.pitch);
-        // As it stands when it is framed: turned a little towards the camera
-        const yaw = facing(placement, view.x, view.z);
+        // As it stands when it is framed: square to the camera
+        const { yaw } = framedBy(view, placement.side);
 
         for (let scale = 1; scale > 0.68; scale -= 0.02) {
             const half = (placement.width * scale) / 2;
@@ -451,19 +458,21 @@ export const createFlightPlan = (items: WorldItem[], aspect = 1.6): FlightPlan =
         const height = 5.25 * scale;
 
         placements.push(
-            settle(
-                {
-                    x: pathX(z) + side * (4.9 + vary(index, 2) * 0.6) * narrowing,
-                    y: height / 2 + 0.32,
-                    z,
-                    yaw: -side * (0.42 + vary(index, 3) * 0.16),
-                    pitch: 0,
-                    width: 4.2 * scale,
-                    height,
-                    side,
-                    stop: progressAtTravel(-z - DAY_FRAMING),
-                },
-                true,
+            turning(
+                settle(
+                    {
+                        x: pathX(z) + side * (4.9 + vary(index, 2) * 0.6) * narrowing,
+                        y: height / 2 + 0.32,
+                        z,
+                        yaw: -side * (0.42 + vary(index, 3) * 0.16),
+                        pitch: 0,
+                        width: 4.2 * scale,
+                        height,
+                        side,
+                        stop: progressAtTravel(-z - DAY_FRAMING),
+                    },
+                    true,
+                ),
             ),
         );
     });
@@ -568,19 +577,21 @@ export const createFlightPlan = (items: WorldItem[], aspect = 1.6): FlightPlan =
         const y = altitude(stop) - 4.1 + (index % 3) * 0.8;
 
         placements.push(
-            settle(
-                {
-                    x: pathX(z) + side * (4.6 + vary(index, 4) * 1.2) * narrowing,
-                    y,
-                    z,
-                    yaw: -side * (0.3 + vary(index, 5) * 0.14),
-                    pitch: -0.2,
-                    width: 6 * (0.92 + vary(index, 6) * 0.16),
-                    height: 7.5 * (0.92 + vary(index, 6) * 0.16),
-                    side,
-                    stop,
-                },
-                false,
+            turning(
+                settle(
+                    {
+                        x: pathX(z) + side * (4.6 + vary(index, 4) * 1.2) * narrowing,
+                        y,
+                        z,
+                        yaw: -side * (0.3 + vary(index, 5) * 0.14),
+                        pitch: -0.2,
+                        width: 6 * (0.92 + vary(index, 6) * 0.16),
+                        height: 7.5 * (0.92 + vary(index, 6) * 0.16),
+                        side,
+                        stop,
+                    },
+                    false,
+                ),
             ),
         );
     });
@@ -608,6 +619,8 @@ export const createFlightPlan = (items: WorldItem[], aspect = 1.6): FlightPlan =
     const sunsetAzimuth = Math.atan2(pathX(duskZ - 170) - pathX(duskZ), 170);
 
     const ordered = [...dayItems, ...(reel ? [reel] : []), ...rows.flat(), ...nightItems];
+    // How far ahead of each cover the camera is when it frames it
+    const framings = placements.map((placement) => cameraAt(placement.stop).z - placement.z);
 
     return {
         items: ordered,
@@ -615,11 +628,12 @@ export const createFlightPlan = (items: WorldItem[], aspect = 1.6): FlightPlan =
         stops: stops.sort((a, b) => a - b),
         length,
         cameraAt,
-        yawOf: (index, cameraX, cameraZ) => {
-            const kind = ordered[index]?.kind;
+        squaringOf: (index, cameraZ) => {
             const placement = placements[index];
 
-            return kind === 'project' ? facing(placement, cameraX, cameraZ) : placement.yaw;
+            if (!placement.framed) return 0;
+
+            return 1 - smoothstep(framings[index], framings[index] + FACING.approach, cameraZ - placement.z);
         },
         sunElevation,
         sunSize: 0.069,

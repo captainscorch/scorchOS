@@ -171,20 +171,51 @@ const pathOf = (address: string): string => {
     }
 };
 
-/** Case studies as /portfolio.md lists them: a heading, the links, a line of facts, a summary. */
+/** A markdown link at the start of a line; a bracket inside its label is escaped with a backslash. */
+const LEADING_LINK = /^\[((?:\\.|[^\]\\])+)\]\(([^)\s]+)\)/;
+/** A date of the site starts with a year, or names a span with a dash. */
+const DATE = /^\d{4}\b| — /;
+
+const unescapeLabel = (label: string): string => label.replace(/\\([\\[\]])/g, '$1');
+
+/**
+ * What a line of facts holds: the date first, then what else is listed. A
+ * line with one fact only is a date if it reads like one.
+ */
+const readFacts = (facts: string | undefined, separator: string): Pick<Entry, 'date' | 'tags'> => {
+    const parts = (facts ?? '').split(separator).map((part) => part.trim());
+    const dated = parts.length > 1 || DATE.test(parts[0]);
+    const tags = parts.slice(dated ? 1 : 0).join(separator);
+
+    return { date: (dated && parts[0]) || undefined, tags: tags || undefined };
+};
+
+/**
+ * Case studies as /portfolio.md lists them: a heading, the links, a line of
+ * facts, a summary. A summary may be missing, and a paragraph is told by what
+ * it is, not by where it stands: the links start with one, and the facts are
+ * the paragraph after them that joins a date and the categories. Every case
+ * study has both (see HubMarkdownTest); should one ever not, a lone
+ * paragraph still counts as facts if it reads like a date.
+ */
 const parsePortfolio = (text: string): Entry[] =>
     text
         .split(/\n### /)
         .slice(1)
         .flatMap((block): Entry[] => {
-            const lines = block.split('\n').filter((line) => line.trim() !== '');
-            const link = /\[([^\]]+)\]\(([^)\s]+)\)/.exec(lines[1] ?? '');
+            const lines = block.split('\n').map((line) => line.trim());
+            // The last case study runs to the end of the list, not into whatever section follows it
+            const next = lines.findIndex((line, index) => index > 0 && line.startsWith('#'));
+            const [heading = '', ...paragraphs] = (next < 0 ? lines : lines.slice(0, next)).filter((line) => line !== '');
+            const linkAt = paragraphs.findIndex((line) => LEADING_LINK.test(line));
+            const link = LEADING_LINK.exec(paragraphs[linkAt] ?? '');
 
             if (!link) return [];
 
             const page = pathOf(link[2]);
             const slug = page.split('/').pop() ?? '';
-            const [date, tags] = (lines[2] ?? '').split(' · ');
+            const rest = paragraphs.slice(linkAt + 1);
+            const hasFacts = rest.length > 1 || (rest[0] ?? '').includes(' · ') || /^\d{4}\b/.test(rest[0] ?? '');
 
             return [
                 {
@@ -192,25 +223,33 @@ const parsePortfolio = (text: string): Entry[] =>
                     kind: 'file',
                     twin: `${page}.md`,
                     page,
-                    title: `${lines[0].trim()} — ${link[1]}`,
-                    date,
-                    tags,
-                    summary: lines[3]?.trim(),
+                    title: `${heading} — ${unescapeLabel(link[1])}`,
+                    ...readFacts(hasFacts ? rest[0] : undefined, ' · '),
+                    summary: hasFacts ? rest[1] : rest[0],
                 },
             ];
         });
 
-/** Articles as /blog.md lists them: one bullet per article, its summary on the next line. */
+/**
+ * Articles as /blog.md lists them: one bullet per article, with its facts
+ * after a dash, and its summary on the next line if that line is indented
+ * under the bullet. An article without a date or without a summary is still
+ * an article.
+ */
 const parseBlog = (text: string): Entry[] => {
     const lines = text.split('\n');
 
     return lines.flatMap((line, index): Entry[] => {
-        const match = /^- \[([^\]]+)\]\(([^)\s]+)\).*— (\S+), (.+)$/.exec(line);
+        if (!line.startsWith('- ')) return [];
 
-        if (!match) return [];
+        const link = LEADING_LINK.exec(line.slice(2));
 
-        const page = pathOf(match[2]);
+        if (!link) return [];
+
+        const page = pathOf(link[2]);
         const slug = page.split('/').pop() ?? '';
+        const facts = / — ([^—]+)$/.exec(line.slice(2 + link[0].length))?.[1];
+        const below = lines[index + 1] ?? '';
 
         return [
             {
@@ -218,10 +257,9 @@ const parseBlog = (text: string): Entry[] => {
                 kind: 'file',
                 twin: `${page}.md`,
                 page,
-                title: match[1],
-                date: match[3],
-                tags: match[4],
-                summary: lines[index + 1]?.trim(),
+                title: unescapeLabel(link[1]),
+                ...readFacts(facts, ', '),
+                summary: /^\s+\S/.test(below) && !below.trimStart().startsWith('- ') ? below.trim() : undefined,
             },
         ];
     });

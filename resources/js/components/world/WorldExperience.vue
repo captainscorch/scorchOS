@@ -121,7 +121,7 @@ const progressBar = ref<HTMLElement | null>(null);
 const labelElements: Array<HTMLElement | null> = [];
 const labelSizes: Array<[number, number] | undefined> = [];
 /** Numbers the engine reports per cover in `frame.labels` (see WorldFrame). */
-const LABEL_STRIDE = 5;
+const LABEL_STRIDE = 6;
 const LABEL_MARGIN = 24;
 /** Below Tailwind's md breakpoint the labels of case studies hang differently (see `hangsOutside`). */
 let isNarrow = false;
@@ -144,8 +144,12 @@ const labelSideOf = (index: number): string => {
 
     return right ? 'right-0 text-right md:right-auto md:left-0 md:text-left' : 'left-0 text-left md:left-auto md:right-0 md:text-right';
 };
-/** The label hangs this far below its anchor (Tailwind's top-10). */
-const LABEL_DROP = 40;
+/**
+ * A label hangs below its cover by this share of the height the cover has on
+ * screen, within these bounds in pixels: close under a cover that is still
+ * small in the distance or on a phone, further below one that fills the view.
+ */
+const LABEL_DROP = { share: 0.095, least: 12, most: 40 };
 let stageWidth = 0;
 let stageHeight = 0;
 
@@ -534,10 +538,11 @@ const paint = (frame: WorldFrame) => {
         const base = index * LABEL_STRIDE;
         const outside = hangsOutside(ordered[index]);
         const anchored = frame.labels[base + (outside ? 3 : 0)];
-        const y = frame.labels[base + (outside ? 4 : 1)];
+        const drop = Math.min(LABEL_DROP.most, Math.max(LABEL_DROP.least, frame.labels[base + 5] * LABEL_DROP.share));
+        const y = frame.labels[base + (outside ? 4 : 1)] + drop;
 
         // A label that would run into the readout at the bottom edge steps back
-        const room = 1 - smoothstep(stageHeight - 170, stageHeight - 110, y + LABEL_DROP);
+        const room = 1 - smoothstep(stageHeight - 170, stageHeight - 110, y);
         const opacity = Math.round(frame.labels[base + 2] * room * titleRoom * 100) / 100;
 
         if (opacity <= 0) {
@@ -1331,7 +1336,7 @@ onBeforeUnmount(() => {
                         :href="item.href ?? undefined"
                         :target="item.href && !isInternal(item) ? '_blank' : undefined"
                         :rel="item.href && !isInternal(item) ? 'noopener' : undefined"
-                        class="absolute top-10 block text-neutral-900 text-halo dark:text-white"
+                        class="absolute top-0 block text-neutral-900 text-halo dark:text-white"
                         :class="[
                             labelSideOf(index),
                             inRow(item)

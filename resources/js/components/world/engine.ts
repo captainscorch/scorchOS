@@ -22,9 +22,11 @@ export interface WorldFrame {
     /** 0 by day, 1 at night: whichever covers more of the screen. */
     night: number;
     /**
-     * Per cover, five numbers: x and y of the bottom corner that faces the flight
-     * path, in CSS pixels, then the opacity of its label, then x and y of its
-     * other bottom corner. A label hangs from one of the two.
+     * Per cover, six numbers: x and y of the bottom corner that faces
+     * the flight path, in CSS pixels, then the opacity of its label, then x and y
+     * of its other bottom corner, then how tall the cover stands on screen. A
+     * label hangs from one of the two corners, the further below the larger the
+     * cover is.
      */
     labels: Float32Array;
     /** Index of the cover under the pointer, or -1. */
@@ -95,7 +97,7 @@ export interface WorldHandle {
     destroy: () => void;
 }
 
-const LABEL_STRIDE = 5;
+const LABEL_STRIDE = 6;
 
 const TERRAIN_SIZE = 640;
 /** Cells of the terrain mesh along one side. Where the lens can show the land itself the mesh is finer, so its facets stay small. */
@@ -156,8 +158,8 @@ interface Cover {
     row: boolean;
     /** Is the showreel. */
     reel: boolean;
-    /** The yaw it has right now. A cover of the day or the night turns a little with the flight (see `yawOf` of the plan). */
-    yaw: number;
+    /** How far it has turned to how it stands framed. A cover of the day or the night turns with the flight (see `squaringOf` of the plan). */
+    squared: number;
     /** The shadow on the ground under a cover of the day, which turns with it. */
     shadow: THREE.Object3D | null;
     /** The film that feeds this cover's picture, while the flight is near; only the showreel has one. */
@@ -218,13 +220,13 @@ const MAT_MARGIN = 0.17;
 /** The canvas a review is painted on has the proportions of a film poster. */
 const REVIEW_SIZE = [720, 1080] as const;
 const REVIEW_MARGIN = 50;
-/** Height of the foot of the card: a rule, the film, and below it the link to where the words come from. */
-const REVIEW_FOOT = 128;
+/** Height of the foot of the card: a rule, and under it one line with the film on the left and the link to where the words come from on the right. */
+const REVIEW_FOOT = 60;
 /**
- * The link in the bottom left corner of the card: where a click on it still
+ * The link in the bottom right corner of the card: where a click on it still
  * counts, in canvas pixels from that corner. At the width a card is read at,
- * that is a target of about 110 by 48 CSS pixels, enough for a thumb, and it
- * ends below the line with the film's name.
+ * that is a target of about 110 by 48 CSS pixels, enough for a thumb. It
+ * starts at the rule above the line and ends short of the film's name.
  */
 const REVIEW_LINK = { width: 264, height: 116 };
 const REVIEW_SANS = "'Work Sans', ui-sans-serif, system-ui, sans-serif";
@@ -244,7 +246,7 @@ const roundedPath = (context: CanvasRenderingContext2D, x: number, y: number, wi
 };
 
 /** Whether a point of the review canvas lies on its link, or near enough to it. */
-const isOnReviewLink = (x: number, y: number): boolean => x <= REVIEW_LINK.width && y >= REVIEW_SIZE[1] - REVIEW_LINK.height;
+const isOnReviewLink = (x: number, y: number): boolean => x >= REVIEW_SIZE[0] - REVIEW_LINK.width && y >= REVIEW_SIZE[1] - REVIEW_LINK.height;
 
 const wrapLines = (context: CanvasRenderingContext2D, text: string, width: number): string[] => {
     const lines: string[] = [];
@@ -268,7 +270,7 @@ const wrapLines = (context: CanvasRenderingContext2D, text: string, width: numbe
 
 /**
  * The back of a film poster: Daniel's rating as five stars, his review, and at
- * the foot the film and a link to where the words come from. A review of a word or two
+ * the foot one line with the film and a link to where the words come from. A review of a word or two
  * is set as large as the card allows, like a quote; a longer one in the
  * largest size of the mono face in which all of it fits.
  */
@@ -322,9 +324,12 @@ const paintReview = (canvas: HTMLCanvasElement, item: FlightPlan['items'][number
         }
     }
 
-    // The foot: a rule, the film and its year, and below them the link to the review
+    // The foot: a rule, and under it one line. The film and its year stand on the
+    // left, the link to the review on the right.
     const footTop = height - REVIEW_MARGIN - REVIEW_FOOT;
-    const linkBase = height - REVIEW_MARGIN - 8;
+    const footBase = footTop + 52;
+    const year = `/ ${item.date}`;
+    const arrow = 13;
 
     context.textBaseline = 'alphabetic';
     context.fillStyle = REVIEW_INK;
@@ -332,24 +337,33 @@ const paintReview = (canvas: HTMLCanvasElement, item: FlightPlan['items'][number
     context.globalAlpha = 0.16;
     context.fillRect(REVIEW_MARGIN, footTop, inner, 2);
     context.globalAlpha = 1;
-    context.font = `700 30px ${REVIEW_SANS}`;
-    context.fillText(item.title, REVIEW_MARGIN, footTop + 52);
+    context.font = `400 22px ${REVIEW_MONO}`;
 
-    const titleWidth = context.measureText(item.title).width;
+    const yearWidth = context.measureText(year).width;
+    const linkLeft = width - REVIEW_MARGIN - arrow - 9 - context.measureText(review.source).width;
+    // A long name is set smaller, until it and its year end a word's width short of the link
+    let titleSize = 32;
+    let titleWidth = 0;
 
+    do {
+        titleSize -= 2;
+        context.font = `700 ${titleSize}px ${REVIEW_SANS}`;
+        titleWidth = context.measureText(item.title).width;
+    } while (REVIEW_MARGIN + titleWidth + 14 + yearWidth + 36 > linkLeft && titleSize > 20);
+
+    context.fillText(item.title, REVIEW_MARGIN, footBase);
     context.globalAlpha = 0.55;
     context.font = `400 22px ${REVIEW_MONO}`;
-    context.fillText(`/ ${item.date}`, REVIEW_MARGIN + titleWidth + 14, footTop + 52);
+    context.fillText(year, REVIEW_MARGIN + titleWidth + 14, footBase);
     context.globalAlpha = 1;
 
     // The link: the name of the place in ink, an arrow out of it, and under both the
     // thin line the text links of the site carry. What it does is the page's
     // business (see `pick`); here it is only painted.
-    context.fillText(review.source, REVIEW_MARGIN, linkBase);
+    context.fillText(review.source, linkLeft, footBase);
 
-    const arrow = 13;
-    const arrowLeft = REVIEW_MARGIN + context.measureText(review.source).width + 9;
-    const arrowTop = linkBase - arrow - 1;
+    const arrowLeft = width - REVIEW_MARGIN - arrow;
+    const arrowTop = footBase - arrow - 1;
 
     context.lineWidth = 2;
     context.beginPath();
@@ -360,7 +374,7 @@ const paintReview = (canvas: HTMLCanvasElement, item: FlightPlan['items'][number
     context.lineTo(arrowLeft + arrow, arrowTop + arrow - 3);
     context.stroke();
     context.globalAlpha = 0.4;
-    context.fillRect(REVIEW_MARGIN, linkBase + 7, arrowLeft + arrow - REVIEW_MARGIN, 2);
+    context.fillRect(linkLeft, footBase + 7, width - REVIEW_MARGIN - linkLeft, 2);
     context.globalAlpha = 1;
 
     // The review itself, between the stars and the foot
@@ -795,7 +809,7 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
             night,
             row: item.chapter === 'evening',
             reel: item.kind === 'reel',
-            yaw: placement.yaw,
+            squared: 0,
             shadow,
             video: null,
             filmFailed: false,
@@ -884,6 +898,8 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
     // --- State -------------------------------------------------------------
     let width = 1;
     let height = 1;
+    /** CSS pixels that one unit of the world takes up on screen, one unit in front of the camera. */
+    let pixelsPerUnit = 1;
     let pixelRatio = 1;
     let pixelRatioCap = options.coarse ? 1.5 : 1.75;
     let targetProgress = 0;
@@ -1133,6 +1149,7 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         camera.fov = plan.fieldOfView(aspect);
         // The angle one pixel of the picture spans, for shaders that need to know what a pixel covers
         shared.uPixelAngle.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / bufferHeight;
+        pixelsPerUnit = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
         camera.aspect = aspect;
         camera.updateProjectionMatrix();
         sunBeside = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect * 0.56);
@@ -1245,24 +1262,31 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
             // them: from further off they would print through the introduction
             const arrival = cover.row ? 1 - smoothstep(34, 44, ahead) : 1;
 
-            // A cover of the day or the night turns a little towards the camera as the
-            // flight comes close. Whatever hangs on how it stands follows: the two
-            // corners its label can hang from, and the shadow under it. The line
-            // that holds a cover of the night stands under its middle, the axis of
-            // the turn. Picking reads the cover itself.
-            const yaw = plan.yawOf(index, camera.position.x, camera.position.z);
+            // A cover of the day or the night turns as the flight comes up to it, from
+            // how it was placed to square to the camera, and stands straight on
+            // screen by the time it is framed. Whatever hangs on how it stands
+            // follows: the two corners its label can hang from, and the shadow
+            // under it. The line that holds a cover of the night stands under its
+            // middle, the axis of the turn. Picking reads the cover itself.
+            const squared = plan.squaringOf(index, camera.position.z);
+            const framed = plan.placements[index].framed;
 
-            if (Math.abs(yaw - cover.yaw) > 0.0004) {
+            if (framed && Math.abs(squared - cover.squared) > 0.0004) {
                 const placement = plan.placements[index];
+                const roll = placement.roll ?? 0;
 
-                cover.yaw = yaw;
-                cover.mesh.rotation.y = yaw;
+                cover.squared = squared;
+                cover.mesh.rotation.set(
+                    placement.pitch + (framed.pitch - placement.pitch) * squared,
+                    placement.yaw + (framed.yaw - placement.yaw) * squared,
+                    roll + (framed.roll - roll) * squared,
+                );
                 cover.mesh.updateMatrixWorld();
                 cover.mesh.localToWorld(cover.anchor.set((-placement.side * placement.width) / 2, -placement.height / 2, 0));
                 cover.mesh.localToWorld(cover.outer.set((placement.side * placement.width) / 2, -placement.height / 2, 0));
 
                 if (cover.shadow) {
-                    cover.shadow.rotation.y = yaw;
+                    cover.shadow.rotation.y = cover.mesh.rotation.y;
                 }
             }
 
@@ -1361,9 +1385,13 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
                 activeDistance = ahead;
             }
 
+            const offset = index * LABEL_STRIDE;
+            // How tall it stands on screen, from how far in front of the camera it is
+            const depth = -projected.copy(cover.home).applyMatrix4(camera.matrixWorldInverse).z;
+            labels[offset + 5] = depth > 0 ? (plan.placements[index].height * pixelsPerUnit) / depth : 0;
+
             projected.copy(cover.anchor).project(camera);
             const visible = projected.z < 1 && Math.abs(projected.x) < 1.15 && Math.abs(projected.y) < 1.15;
-            const offset = index * LABEL_STRIDE;
             labels[offset] = (projected.x * 0.5 + 0.5) * width;
             labels[offset + 1] = (-projected.y * 0.5 + 0.5) * height;
             // A label leaves before its cover fills the edge of the screen, and all

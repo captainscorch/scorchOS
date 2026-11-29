@@ -34,6 +34,25 @@ class HubMarkdownTest extends TestCase
         $this->assertStringNotContainsString("''", $body);
     }
 
+    /**
+     * The terminal of the site reads this list (`parsePortfolio` in shell.ts) and
+     * tells the facts of a case study by the dot between its date and its categories.
+     */
+    public function test_portfolio_twin_gives_every_case_study_a_date_and_its_categories(): void
+    {
+        $body = (string) $this->get('/portfolio.md?lang=en')->getContent();
+        $blocks = array_slice(explode("\n### ", $body), 1);
+
+        $this->assertNotEmpty($blocks);
+
+        foreach ($blocks as $block) {
+            $lines = array_values(array_filter(array_map('trim', explode("\n", $block)), fn (string $line): bool => $line !== ''));
+
+            $this->assertStringStartsWith('[', $lines[1] ?? '', "{$lines[0]} has no link line");
+            $this->assertStringContainsString(' · ', $lines[2] ?? '', "{$lines[0]} lacks a date or a category");
+        }
+    }
+
     public function test_about_twin_carries_bio_timeline_and_approach(): void
     {
         $response = $this->get('/about.md?lang=en');
@@ -55,6 +74,19 @@ class HubMarkdownTest extends TestCase
             strpos($body, 'Liquid Glass on the Web with a Single SVG Filter'),
         );
         $this->assertStringContainsString('/blog/craft/liquid-glass-svg-filter.md', $body);
+    }
+
+    /** Read by the terminal as well (`parseBlog`): the date and the category follow a dash, the excerpt is indented under its bullet. */
+    public function test_blog_twin_dates_every_article(): void
+    {
+        $body = (string) $this->get('/blog.md?lang=en')->getContent();
+        $bullets = array_values(array_filter(explode("\n", $body), fn (string $line): bool => str_starts_with($line, '- [')));
+
+        $this->assertNotEmpty($bullets);
+
+        foreach ($bullets as $bullet) {
+            $this->assertMatchesRegularExpression('/ — \d{4}-\d{2}-\d{2}, \S.*$/', $bullet);
+        }
     }
 
     public function test_home_twin_answers_as_index_and_links_the_hubs(): void
