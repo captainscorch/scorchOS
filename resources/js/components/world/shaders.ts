@@ -142,6 +142,26 @@ float sunAt(vec3 direction) {
 
     return max(disc, rings) * sunRise(direction);
 }
+
+// The same symbol as the picture shows it, where the lens lets it through: the
+// disc with an edge one pixel soft, the echoes as pen strokes. The mark above
+// stays soft, because the glyphs are picked from how much of it a cell holds.
+float sunStroke(float angle, float radius, float soft) {
+    float reach = max(0.00066, soft * 0.6);
+
+    return clamp((reach - abs(angle - radius)) / soft + 0.5, 0.0, 1.0);
+}
+
+float sunPrinted(vec3 direction) {
+    float angle = sunAngle(direction);
+    float soft = max(fwidth(angle), 1e-5);
+    float disc = clamp((uSunSize - angle) / soft + 0.5, 0.0, 1.0);
+    float rings = sunStroke(angle, uSunSize * 1.42, soft) * 0.6;
+    rings = max(rings, sunStroke(angle, uSunSize * 1.9, soft) * 0.38);
+    rings = max(rings, sunStroke(angle, uSunSize * 2.5, soft) * 0.22);
+
+    return max(disc, rings) * sunRise(direction);
+}
 `;
 
 /** A photograph prints in from its top edge, row by row, as its cover is decrypted. */
@@ -229,7 +249,7 @@ void main() {
 
     // Day: paper and the sun
     float sun = sunAt(direction);
-    vec3 day = mix(uPaperDay, uSun, sun);
+    vec3 day = mix(uPaperDay, uSun, sunPrinted(direction));
 
     // Night: stars, and a thin band of light where the sun went down
     float azimuth = dot(normalize(direction.xz), normalize(uSunDirection.xz)) * 0.5 + 0.5;
@@ -365,7 +385,7 @@ void main() {
     // sun is in front (see the cell shader).
     float sun = sunAt(towards) * (1.0 - night);
 
-    gl_FragColor = vec4(mix(mix(mix(day, dark, night), sky, fog), uSun, sun), 1.0);
+    gl_FragColor = vec4(mix(mix(mix(day, dark, night), sky, fog), uSun, sunPrinted(towards) * (1.0 - night)), 1.0);
     outMeta = vec4(0.0, 0.0, sun, 0.0);
 }
 `;

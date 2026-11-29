@@ -357,9 +357,9 @@ const paintReview = (canvas: HTMLCanvasElement, item: FlightPlan['items'][number
     context.fillText(year, REVIEW_MARGIN + titleWidth + 14, footBase);
     context.globalAlpha = 1;
 
-    // The link: the name of the place in ink, an arrow out of it, and under both the
-    // thin line the text links of the site carry. What it does is the page's
-    // business (see `pick`); here it is only painted.
+    // The link: the name of the place in ink and an arrow out of it, like the text
+    // links of the site. What it does is the page's business (see `pick`); here
+    // it is only painted.
     context.fillText(review.source, linkLeft, footBase);
 
     const arrowLeft = width - REVIEW_MARGIN - arrow;
@@ -373,9 +373,6 @@ const paintReview = (canvas: HTMLCanvasElement, item: FlightPlan['items'][number
     context.lineTo(arrowLeft + arrow, arrowTop);
     context.lineTo(arrowLeft + arrow, arrowTop + arrow - 3);
     context.stroke();
-    context.globalAlpha = 0.4;
-    context.fillRect(linkLeft, footBase + 7, width - REVIEW_MARGIN - linkLeft, 2);
-    context.globalAlpha = 1;
 
     // The review itself, between the stars and the foot
     const top = REVIEW_MARGIN + radius * 2 + 44;
