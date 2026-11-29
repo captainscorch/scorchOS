@@ -29,11 +29,19 @@ import { useI18n } from 'vue-i18n';
 const props = defineProps<{
     items: WorldItem[];
     heroVariant: 'personal' | 'brands';
+    /** Scroll progress to pick the flight up at, when the world is set up again for a window of another shape (see `reshaped`). */
+    resumeAt?: number;
 }>();
 
 const emit = defineEmits<{
     /** The renderer could not start; the page falls back to the plain list. */
     unavailable: [];
+    /**
+     * The window has changed its shape for good (a phone was turned, a window
+     * narrowed) and the flight would be laid out differently for it. The page
+     * sets the world up again, from the scroll progress given.
+     */
+    reshaped: [progress: number];
 }>();
 
 const { t, locale } = useI18n();
@@ -133,17 +141,39 @@ let isNarrow = false;
 // left, flush right under one on the right. At 46vw each, the two cannot meet.
 const hangsOutside = (item: WorldItem): boolean => isNarrow && item.kind === 'project';
 
+// A row of the evening is four covers side by side. Labels set towards the
+// path, two flush right and two flush left, read there as four captions that
+// cannot agree: each one hangs under the left bottom corner of its cover and
+// is set flush left, on every screen.
+const hangsLeft = (item: WorldItem): boolean => inRow(item);
+
+/** The label hangs from the outer bottom corner of its cover, not from the one that faces the path. */
+const hangsFromOuter = (index: number): boolean => hangsOutside(ordered[index]) || (hangsLeft(ordered[index]) && plan.placements[index].side === -1);
+
 /** The label of a cover runs to the right of the point it hangs from. */
-const runsRight = (index: number): boolean => (hangsOutside(ordered[index]) ? plan.placements[index].side === -1 : plan.placements[index].side === 1);
+const runsRight = (index: number): boolean => {
+    if (hangsLeft(ordered[index])) return true;
+
+    return hangsOutside(ordered[index]) ? plan.placements[index].side === -1 : plan.placements[index].side === 1;
+};
 
 /** The same for the stylesheet, which cannot ask for the width of the screen any other way than by breakpoint. */
 const labelSideOf = (index: number): string => {
     const right = plan.placements[index].side === 1;
+    const item = ordered[index];
 
-    if (ordered[index].kind !== 'project') return right ? 'left-0 text-left' : 'right-0 text-right';
+    if (inRow(item)) return 'left-0 text-left';
+    if (item.kind !== 'project') return right ? 'left-0 text-left' : 'right-0 text-right';
 
     return right ? 'right-0 text-right md:right-auto md:left-0 md:text-left' : 'left-0 text-left md:left-auto md:right-0 md:text-right';
 };
+
+/**
+ * A title made of words joined by full stops may break after one of them. In a
+ * row on a phone a label is as wide as a thumb, and a name like that would
+ * otherwise be cut wherever the line happens to end.
+ */
+const breakable = (title: string): string => title.replace(/\.(?=\S)/g, '.\u200B');
 /**
  * A label hangs below its cover by this share of the height the cover has on
  * screen, within these bounds in pixels: close under a cover that is still
@@ -536,7 +566,7 @@ const paint = (frame: WorldFrame) => {
 
         // Where the label hangs: under the bottom corner that faces the path, or under the other one
         const base = index * LABEL_STRIDE;
-        const outside = hangsOutside(ordered[index]);
+        const outside = hangsFromOuter(index);
         const anchored = frame.labels[base + (outside ? 3 : 0)];
         const drop = Math.min(LABEL_DROP.most, Math.max(LABEL_DROP.least, frame.labels[base + 5] * LABEL_DROP.share));
         const y = frame.labels[base + (outside ? 4 : 1)] + drop;
@@ -601,11 +631,19 @@ const paint = (frame: WorldFrame) => {
 // --- Where the flight was left (lib/flight-memory.ts): someone who switches to the
 // classic page, or opens a case study, and comes back continues from there.
 let rememberedAt = 0;
+// The track is as long as the screen is high, so a stage of another size also
+// moves the page under the flight: the same scroll position is another place
+// in it. Where the flight was while the stage kept its size is where it goes
+// on (see `settleShape`).
+let steadyProgress = 0;
+let stageChangedAt = -Infinity;
 
 const rememberProgress = () => rememberFlight(Math.min(progressNow(), late(0.975)));
 
 const onScroll = () => {
     handle?.setProgress(progressNow());
+
+    if (performance.now() - stageChangedAt > 700) steadyProgress = progressNow();
 
     if (performance.now() - rememberedAt > 400) {
         rememberedAt = performance.now();
@@ -685,10 +723,45 @@ const sizeAbout = () => {
     aboutRoom.value = `${Math.max(260, edge * stageWidth - left - 48).toFixed(0)}px`;
 };
 
+// The flight is laid out once, for the shape the window had then (route.ts): how
+// far the covers stand from the path, how large they are, where each is framed.
+// A window that ends up with another shape would show that layout cut off at its
+// edges. Small changes do not count, least of all the bar of a phone browser
+// sliding in and out while the page scrolls.
+let reshapeTimer = 0;
+
+const settleShape = () => {
+    if (isUnmounted) return;
+
+    const next = createFlightPlan(props.items, window.innerWidth / window.innerHeight);
+    const moved = next.placements.some((placement, index) => {
+        const now = plan.placements[index];
+
+        return Math.hypot(placement.x - now.x, placement.z - now.z) > 0.6 || Math.abs(placement.width / now.width - 1) > 0.08;
+    });
+
+    if (moved) {
+        emit('reshaped', steadyProgress);
+    } else if (Math.abs(progressNow() - steadyProgress) > 0.001) {
+        scrollToProgress(steadyProgress, 'instant');
+    }
+};
+
 const onResize = () => {
+    const widthNow = stage.value?.clientWidth ?? window.innerWidth;
+    const heightNow = stage.value?.clientHeight ?? window.innerHeight;
+
+    // Only a stage of another size: the bar of a phone browser comes and goes
+    // while the page scrolls, and changes the window but not the stage
+    if (widthNow !== stageWidth || heightNow !== stageHeight) {
+        stageChangedAt = performance.now();
+        window.clearTimeout(reshapeTimer);
+        reshapeTimer = window.setTimeout(settleShape, 400);
+    }
+
     measureFlight();
-    stageWidth = stage.value?.clientWidth ?? window.innerWidth;
-    stageHeight = stage.value?.clientHeight ?? window.innerHeight;
+    stageWidth = widthNow;
+    stageHeight = heightNow;
     isNarrow = window.matchMedia('(max-width: 47.99rem)').matches;
     sizeAbout();
     labelSizes.length = 0;
@@ -1040,8 +1113,9 @@ onMounted(async () => {
     // A flight that was left earlier in this visit is picked up again. The page
     // itself arrives at the top, so the opening screen stays out of sight until
     // the world is ready to jump.
-    const entry = new URLSearchParams(window.location.search).get('at');
-    const resumeAt = entry ? 0 : recallFlight();
+    // Set up again for a window of another shape, the flight continues where it was
+    const entry = props.resumeAt ? null : new URLSearchParams(window.location.search).get('at');
+    const resumeAt = entry ? 0 : props.resumeAt || recallFlight();
 
     if (resumeAt) {
         sunHandedOver = true;
@@ -1160,6 +1234,7 @@ onBeforeUnmount(() => {
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('pointercancel', onPointerUp);
     window.clearTimeout(restTimer);
+    window.clearTimeout(reshapeTimer);
     document.documentElement.classList.remove('world-cursor-on', 'world-dragging');
     document.removeEventListener('pointerleave', onPointerLeave);
     endHold();
@@ -1340,7 +1415,7 @@ onBeforeUnmount(() => {
                         :class="[
                             labelSideOf(index),
                             inRow(item)
-                                ? 'w-[17vw] max-w-40 md:w-40'
+                                ? 'w-[22vw] max-w-40 md:w-40'
                                 : item.kind === 'project'
                                   ? 'w-max max-w-[46vw] md:max-w-xs'
                                   : 'w-max max-w-[60vw] md:max-w-xs',
@@ -1358,8 +1433,8 @@ onBeforeUnmount(() => {
                         </span>
                         <span
                             class="block font-sans leading-tight font-bold"
-                            :class="inRow(item) ? 'text-[11px] break-words md:text-base' : 'text-base md:text-xl'"
-                            >{{ item.client }}</span
+                            :class="inRow(item) ? 'text-[11px] md:text-base' : 'text-base md:text-xl'"
+                            >{{ inRow(item) ? breakable(item.client) : item.client }}</span
                         >
                         <span
                             v-if="item.categories.length > 0"
@@ -1402,7 +1477,7 @@ onBeforeUnmount(() => {
                     </p>
                     <nav
                         data-quiet="box"
-                        class="mt-10 flex w-fit flex-wrap gap-x-8 gap-y-3 text-sm md:mt-14 md:text-base"
+                        class="mt-10 grid w-fit grid-cols-2 justify-items-start gap-x-10 gap-y-4 text-sm md:mt-14 md:flex md:gap-x-8 md:text-base"
                         :aria-label="t('world.outro.navigation')"
                         @focusin="onKeyboardFocus($event, late(0.99))"
                     >

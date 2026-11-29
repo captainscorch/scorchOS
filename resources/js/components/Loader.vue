@@ -43,7 +43,7 @@ onMounted(() => {
         leave-from-class="opacity-100"
         leave-to-class="opacity-0"
     >
-        <div v-if="show" class="fixed inset-0 z-[1000] flex items-center justify-center bg-white dark:bg-black">
+        <div v-if="show" class="loader-screen fixed inset-0 z-[1000] flex items-center justify-center bg-white dark:bg-black">
             <div class="relative flex flex-col items-center gap-8">
                 <svg
                     ref="logoRef"
@@ -85,6 +85,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* Over the world and over the landing page the loading screen has the colour
+   that page opens in, the paper of the day or the teal-black of the night, so
+   nothing changes colour when it lifts */
+.page-world .loader-screen,
+.page-welcome .loader-screen {
+    background-color: var(--background);
+}
+
 #logo {
     filter: drop-shadow(0 0 20px rgba(42, 177, 147, 0.1));
 }

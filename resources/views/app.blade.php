@@ -17,8 +17,15 @@
 Designed & developed by captainscor.ch (https://captainscor.ch)
 
 -->
+@php
+    // What the page looks like is settled before any script runs, so the loading
+    // screen does not change colour under the visitor's eyes. The world opens by
+    // day, on paper; every other page wears the visitor's theme (see the script below).
+    $opensInWorld = ($page['component'] ?? null) === 'World';
+    $opensOnLanding = ($page['component'] ?? null) === 'Welcome';
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['page-world' => $opensInWorld, 'page-welcome' => $opensOnLanding])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, viewport-fit=cover, initial-scale=1, minimal-ui, maximum-scale=1, user-scalable=no">
@@ -32,7 +39,30 @@ Designed & developed by captainscor.ch (https://captainscor.ch)
         <meta content="Daniel Schmier" name="author" />
         <meta name="description" content="Personal website, portfolio, blog, and code playground of Daniel Schmier." inertia />
 
-        <meta name="theme-color" content="#040e0c">
+        <meta name="theme-color" content="{{ $opensInWorld ? '#f2f0ef' : '#040e0c' }}">
+
+        <script>
+            // The visitor's theme, before the first paint. The site is dark until they
+            // pick another one (composables/useTheme.ts). In the world the flight sets
+            // light and dark by its time of day; only where it does not fly, for a
+            // visitor who asked for less motion, the world wears the theme as well.
+            (function () {
+                var root = document.documentElement;
+
+                try {
+                    if (root.classList.contains('page-world') && !matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+                    var theme = localStorage.getItem('vueuse-color-scheme') || 'dark';
+
+                    if (theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+                        root.classList.add('dark');
+                    }
+                } catch (error) {
+                    // No access to the storage: the site's own default
+                    root.classList.add('dark');
+                }
+            })();
+        </script>
 
         <link rel="manifest" href="/img/favicons/site.webmanifest" />
         <link rel="icon" type="image/png" href="/img/favicons/favicon-96x96.png" sizes="96x96" />

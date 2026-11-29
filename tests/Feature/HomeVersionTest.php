@@ -113,6 +113,28 @@ class HomeVersionTest extends TestCase
         }
     }
 
+    /**
+     * The loading screen takes its colour from the class on the root element.
+     * It has to be there in the document itself: a script would set it only
+     * after the first paint, and the page would change colour while it loads.
+     */
+    public function test_each_version_announces_its_look_before_any_script_runs(): void
+    {
+        $world = $this->get('/world', ['User-Agent' => self::PHONE])->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<html[^>]*class="page-world"/', $world);
+        $this->assertStringContainsString('<meta name="theme-color" content="#f2f0ef">', $world);
+
+        $classic = $this->get('/classic', ['User-Agent' => self::PHONE])->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<html[^>]*class="page-welcome"/', $classic);
+        $this->assertStringContainsString('<meta name="theme-color" content="#040e0c">', $classic);
+
+        $about = $this->get('/about', ['User-Agent' => self::PHONE])->assertOk()->getContent();
+
+        $this->assertDoesNotMatchRegularExpression('/<html[^>]*class="[^"]*page-/', $about);
+    }
+
     public function test_the_markdown_twin_of_home_is_the_same_for_every_device(): void
     {
         $desktop = $this->get('/', ['Accept' => 'text/markdown', 'User-Agent' => self::DESKTOP]);

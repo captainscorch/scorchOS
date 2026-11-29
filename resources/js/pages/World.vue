@@ -5,6 +5,7 @@ import VersionSwitch from '@/components/world/VersionSwitch.vue';
 import WorldExperience from '@/components/world/WorldExperience.vue';
 import WorldStatic from '@/components/world/WorldStatic.vue';
 import { useCommandMenu } from '@/composables/useCommandMenu';
+import { useTheme } from '@/composables/useTheme';
 import { useWorldItems } from '@/composables/useWorldItems';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
@@ -42,8 +43,26 @@ const mode = ref<'world' | 'static'>(canFly ? 'world' : 'static');
 const heroVariant: 'personal' | 'brands' =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('hero') === 'brands' ? 'brands' : 'personal';
 
+// The flight is laid out for the shape of the window. When that shape changes for
+// good, the world is set up again for the new one and continues where it was.
+const layout = ref(0);
+const resumeAt = ref(0);
+
+const onReshaped = (progress: number) => {
+    resumeAt.value = progress;
+    layout.value += 1;
+};
+
+// The flight sets light and dark by its time of day (WorldExperience.vue). Without
+// it nothing does, and the page wears the theme the visitor chose.
+const prefersDark = useTheme();
+
 onMounted(() => {
     document.documentElement.classList.add('page-world');
+
+    if (mode.value === 'static') {
+        document.documentElement.classList.toggle('dark', prefersDark.value);
+    }
 });
 
 onUnmounted(() => {
@@ -107,7 +126,15 @@ onUnmounted(() => {
         </header>
 
         <main>
-            <WorldExperience v-if="mode === 'world'" :items="items" :hero-variant="heroVariant" @unavailable="mode = 'static'" />
+            <WorldExperience
+                v-if="mode === 'world'"
+                :key="layout"
+                :items="items"
+                :hero-variant="heroVariant"
+                :resume-at="resumeAt"
+                @unavailable="mode = 'static'"
+                @reshaped="onReshaped"
+            />
             <WorldStatic v-else :items="items" :hero-variant="heroVariant" />
         </main>
 

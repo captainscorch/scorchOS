@@ -5,6 +5,7 @@ import { useCommandMenu } from '@/composables/useCommandMenu';
 import { useTerminal } from '@/composables/useTerminal';
 import { useTheme } from '@/composables/useTheme';
 import { useViewMode } from '@/composables/useViewMode';
+import { isTouchOnly } from '@/lib/pointer';
 import { sweepTheme, worldOwnsTheme } from '@/lib/theme-sweep';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { faGithub, faInstagram, faLinkedin, faXTwitter } from '@fortawesome/free-brands-svg-icons';
@@ -122,7 +123,8 @@ const handleCopyMark = () => {
 
 <template>
     <CommandDialog :open="isOpen" @update:open="isOpen = $event">
-        <CommandInput :placeholder="t('commandMenu.placeholder')" />
+        <!-- On a touch screen the field waits for a tap: focus would bring up the keyboard over the list -->
+        <CommandInput :placeholder="t('commandMenu.placeholder')" :auto-focus="!isTouchOnly()" />
         <CommandList class="max-h-[300px] overflow-x-hidden overflow-y-auto">
             <CommandEmpty>{{ t('commandMenu.noResults') }}</CommandEmpty>
             <CommandGroup :heading="t('commandMenu.groups.pages')">

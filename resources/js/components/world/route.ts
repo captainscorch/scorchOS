@@ -125,6 +125,8 @@ const REEL = {
 };
 /** A row of four is framed from further away on an upright screen, or its outer covers would not fit. */
 const ROW_FRAMING = { wide: 14, upright: 18.5 };
+/** The outer edge of a row stands no further out than this share of half the width of the picture that frames it. */
+const ROW_FRAMED = 0.93;
 const NIGHT_FRAMING = 19;
 
 /** Scroll progress at which the approach of each half ends and the covers begin. */
@@ -540,18 +542,24 @@ export const createFlightPlan = (items: WorldItem[], aspect = 1.6): FlightPlan =
     // The outer ones stand a step forward and a touch inwards.
     rows.forEach((row, rowIndex) => {
         const square = row[0].kind !== 'film';
-        const width = square ? 3.3 : 2.7;
-        const height = square ? 3.3 : 4.05;
         const stop = progressAtTravel(rowFirst + rowIndex * ROW_SPACING - rowFraming);
         const view = cameraAt(stop);
         const ahead = [-Math.sin(view.yaw), -Math.cos(view.yaw)];
         const across = [Math.cos(view.yaw), -Math.sin(view.yaw)];
+        // A row has to be whole inside the picture that frames it. Album covers are
+        // wider than film posters, and on an upright canvas four of them reach past
+        // both edges: there the row is made as much smaller as it takes, gaps included.
+        const outermost = Math.max((row.length - 1) / 2 - 0.5, 0);
+        const span = (width: number): number => (row.length > 1 ? 0.6 + width + outermost * (width + 0.4) : width / 2);
+        const fit = Math.min(1, (ROW_FRAMED * reach * (rowFraming - outermost * 0.7)) / span(square ? 3.3 : 2.7));
+        const width = (square ? 3.3 : 2.7) * fit;
+        const height = (square ? 3.3 : 4.05) * fit;
 
         row.forEach((_, index) => {
             const slot = index - (row.length - 1) / 2;
             const side = slot < 0 ? -1 : 1;
             const out = Math.max(Math.abs(slot) - 0.5, 0);
-            const sideways = slot === 0 ? 0 : side * (0.6 + width / 2 + out * (width + 0.4));
+            const sideways = slot === 0 ? 0 : side * (0.6 * fit + width / 2 + out * (width + 0.4 * fit));
             const forward = rowFraming - out * 0.7;
 
             placements.push({

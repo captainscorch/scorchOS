@@ -210,6 +210,13 @@ const TURN_TIME = 0.8;
 const READING_WIDTH = 300;
 const READING_SHARE = { width: 0.78, height: 0.84 };
 /**
+ * A review is read at the resolution of the screen, up to this many device
+ * pixels per CSS pixel. The flight itself makes do with fewer (see `resize`):
+ * it is a picture of characters. Letters are not, and at half the pixels of a
+ * phone they look out of focus.
+ */
+const READING_RATIO = 3;
+/**
  * How far the paper behind a held card reaches beyond it, in world units: a
  * good character cell at the width it is read at. The picture is decided cell
  * by cell, so without it a strip of whatever stands behind the card's edge,
@@ -283,6 +290,8 @@ const paintReview = (canvas: HTMLCanvasElement, item: FlightPlan['items'][number
 
     const inner = width - REVIEW_MARGIN * 2;
 
+    // Everything below is laid out for REVIEW_SIZE; the canvas may hold more pixels than that
+    context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     context.globalAlpha = 1;
     context.fillStyle = REVIEW_PAPER;
     context.fillRect(0, 0, width, height);
@@ -719,9 +728,11 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         let mat: Cover['mat'] = null;
 
         if (item.review) {
+            // As many pixels as the card takes up on this screen when it is read, and never fewer than it is laid out for
+            const density = Math.min(1.5, Math.max(1, (READING_WIDTH * Math.min(window.devicePixelRatio || 1, READING_RATIO)) / REVIEW_SIZE[0]));
             const surface = document.createElement('canvas');
-            surface.width = REVIEW_SIZE[0];
-            surface.height = REVIEW_SIZE[1];
+            surface.width = Math.round(REVIEW_SIZE[0] * density);
+            surface.height = Math.round(REVIEW_SIZE[1] * density);
             paintReview(surface, item);
 
             const picture = new THREE.CanvasTexture(surface);
@@ -910,6 +921,11 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
     let calmFrames = 0;
     const pixelRatioFull = pixelRatioCap;
     const pixelRatioFloor = options.coarse ? 1 : 1.25;
+    /** While a review is held up, the picture is rendered for reading (see READING_RATIO), unless the machine proved too slow for it. */
+    let readingSharp = false;
+    let sharpDenied = false;
+    /** What the page last painted into the text mask, to paint it again when the mask changes size. */
+    let maskPaint: ((context: CanvasRenderingContext2D) => void) | null = null;
 
     const heroSun: { azimuth: number; elevation: number } = { azimuth: plan.sunsetAzimuth, elevation: plan.sunElevation(0) };
     /** Angle between the flight direction and the sun by day: a little over half way to the right edge. */
@@ -1111,13 +1127,37 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         cover.mesh.material.uniforms.uLoaded.value = 0;
     };
 
+    const paintMask = (paint: (context: CanvasRenderingContext2D) => void) => {
+        if (!textContext) return;
+
+        maskPaint = paint;
+
+        const cellWidth = cellPx.x / pixelRatio;
+        const cellHeight = cellPx.y / pixelRatio;
+
+        textContext.setTransform(1, 0, 0, 1, 0, 0);
+        textContext.globalAlpha = 1;
+        textContext.fillStyle = '#000';
+        textContext.fillRect(0, 0, textCanvas.width, textCanvas.height);
+
+        // Rows of cells count from the bottom edge, so the top row may reach above the canvas
+        textContext.setTransform(1 / cellWidth, 0, 0, 1 / cellHeight, 0, grid.y - height / cellHeight);
+        textContext.fillStyle = '#fff';
+        textContext.strokeStyle = '#fff';
+        textContext.lineJoin = 'round';
+        paint(textContext);
+        textTexture.needsUpdate = true;
+    };
+
     const resize = () => {
         const parent = canvas.parentElement;
         width = Math.max(parent?.clientWidth ?? window.innerWidth, 1);
         height = Math.max(parent?.clientHeight ?? window.innerHeight, 1);
         // The picture is made of characters, so a large screen does not need every
         // device pixel: past the budget the canvas renders coarser instead of slower.
-        pixelRatio = Math.max(0.75, Math.min(window.devicePixelRatio || 1, pixelRatioCap, Math.sqrt(PIXEL_BUDGET / (width * height))));
+        const cap = readingSharp ? Math.max(pixelRatioCap, READING_RATIO) : pixelRatioCap;
+
+        pixelRatio = Math.max(0.75, Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(PIXEL_BUDGET / (width * height))));
 
         renderer.setPixelRatio(pixelRatio);
         renderer.setSize(width, height, false);
@@ -1150,6 +1190,10 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         camera.aspect = aspect;
         camera.updateProjectionMatrix();
         sunBeside = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect * 0.56);
+
+        // The new mask is empty. The page only paints when its text has moved, so
+        // what it painted last goes onto the new one here.
+        if (maskPaint) paintMask(maskPaint);
     };
 
     const update = (time: number, delta: number) => {
@@ -1232,6 +1276,15 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         });
 
         const aside = smoothstep(0, 0.6, focus);
+
+        // From the moment a cover starts to turn until it is back in its row, the
+        // picture has the pixels letters need
+        const reads = focus > 0 && !sharpDenied;
+
+        if (reads !== readingSharp) {
+            readingSharp = reads;
+            resize();
+        }
 
         frame.held = held >= 0 && covers[held].turned ? held : -1;
         frame.sheet[4] = 0;
@@ -1475,7 +1528,12 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
             slowFrames = 0;
             calmFrames = 0;
 
-            if (sceneTarget.samples > 0) {
+            if (readingSharp) {
+                // The finer picture for reading is the first thing to go, and it stays gone
+                sharpDenied = true;
+                readingSharp = false;
+                resize();
+            } else if (sceneTarget.samples > 0) {
                 sceneTarget.samples = 0;
                 sceneTarget.dispose();
             } else if (pixelRatioCap > pixelRatioFloor) {
@@ -1545,25 +1603,7 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
             heroSun.azimuth = Math.atan2(direction.x, -direction.z);
             heroSun.elevation = Math.asin(Math.min(1, Math.max(-1, direction.y)));
         },
-        paintText: (paint) => {
-            if (!textContext) return;
-
-            const cellWidth = cellPx.x / pixelRatio;
-            const cellHeight = cellPx.y / pixelRatio;
-
-            textContext.setTransform(1, 0, 0, 1, 0, 0);
-            textContext.globalAlpha = 1;
-            textContext.fillStyle = '#000';
-            textContext.fillRect(0, 0, textCanvas.width, textCanvas.height);
-
-            // Rows of cells count from the bottom edge, so the top row may reach above the canvas
-            textContext.setTransform(1 / cellWidth, 0, 0, 1 / cellHeight, 0, grid.y - height / cellHeight);
-            textContext.fillStyle = '#fff';
-            textContext.strokeStyle = '#fff';
-            textContext.lineJoin = 'round';
-            paint(textContext);
-            textTexture.needsUpdate = true;
-        },
+        paintText: paintMask,
         cellSize: () => [cellPx.x / pixelRatio, cellPx.y / pixelRatio],
         pick: (x, y) => ({ ...hitAt(x, y) }),
         turn: (index) => {
