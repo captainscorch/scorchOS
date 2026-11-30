@@ -677,6 +677,7 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
     const covers: Cover[] = plan.placements.map((placement, index) => {
         const item = plan.items[index];
         const presence = { value: 0 };
+        const night = item.chapter === 'night';
         const material = new THREE.ShaderMaterial({
             vertexShader: COVER_VERTEX,
             fragmentShader: COVER_FRAGMENT,
@@ -685,6 +686,7 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
                 uMap: { value: blank },
                 uLoaded: { value: 0 },
                 uResolve: { value: 0 },
+                uNightOnly: { value: night ? 1 : 0 },
                 uPresence: presence,
                 uTint: { value: rgb(/^#[0-9a-f]{6}$/i.test(item.color) ? item.color : '#2ab193') },
                 uSize: { value: new THREE.Vector2(placement.width, placement.height) },
@@ -697,8 +699,6 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         mesh.position.set(placement.x, placement.y, placement.z);
         mesh.updateMatrixWorld();
         scene.add(mesh);
-
-        const night = item.chapter === 'night';
 
         let tether: THREE.Object3D | null = null;
 
@@ -781,6 +781,7 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
                         ...shared,
                         uMap: { value: picture },
                         uLoaded: { value: 1 },
+                        uNightOnly: { value: 0 },
                         uResolve: material.uniforms.uResolve,
                         uPresence: presence,
                         uTint: material.uniforms.uTint,
@@ -805,6 +806,7 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
                         ...shared,
                         uMap: { value: paperSheet },
                         uLoaded: { value: 1 },
+                        uNightOnly: { value: 0 },
                         uResolve: { value: 0 },
                         uPresence: { value: 0 },
                         uTint: material.uniforms.uTint,
@@ -992,8 +994,8 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
 
         const first = raycaster.intersectObjects(faces, false)[0];
         const index = first && first.distance < 90 ? (coverOf.get(first.object) ?? -1) : -1;
-        // A cover that has not appeared yet cannot be picked
-        const cover = index >= 0 && covers[index].presence > 0.5 ? covers[index] : null;
+        // A cover that has not appeared yet cannot be picked, and a cover of the night not before night has fallen
+        const cover = index >= 0 && covers[index].presence > 0.5 && (!covers[index].night || plan.isNight(progress)) ? covers[index] : null;
 
         hit.index = cover ? index : -1;
         // The review is painted top down, the face counts from its bottom edge

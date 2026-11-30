@@ -470,13 +470,16 @@ ${NO_COVER}
 uniform sampler2D uMap;
 uniform float uLoaded;
 uniform float uResolve;
+uniform float uNightOnly;
 uniform vec3 uTint;
 uniform vec2 uSize;
+uniform vec2 uViewport;
 
 varying vec2 vUv;
 
 ${HAZE}
 ${LENS}
+${NIGHT_MASK}
 
 void main() {
     vec3 image = mix(uTint * (0.5 + 0.5 * vUv.y), texture2D(uMap, vec2(vUv.x, 1.0 - vUv.y)).rgb, uLoaded);
@@ -487,6 +490,10 @@ void main() {
     float edge = length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0) - radius;
     // Towards the middle of the lens a far cover stands as clearly as a near one
     float opacity = clamp(-edge / max(fwidth(edge), 1e-5), 0.0, 1.0) * mix(presenceAt(), uPresence, lensAt(gl_FragCoord.xy));
+    // A cover of the night belongs to the night: it is there where night has
+    // fallen on the screen and nowhere else, not as glyphs in the dusk ahead and
+    // not under the lens. Night brings it with it as it spreads.
+    opacity *= mix(1.0, smoothstep(0.35, 0.65, nightAt(gl_FragCoord.xy / uViewport)), uNightOnly);
 
     if (opacity < 0.004) discard;
 
