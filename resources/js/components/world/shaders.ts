@@ -10,6 +10,11 @@
  * flight reaches them. Blue marks the sun and its rings: a cell that shows any
  * of it prints the sun and nothing of the land behind it.
  *
+ * The alpha of the picture carries the flight path, as one minus its strength:
+ * the land writes it, and whatever is laid over the land takes it away again by
+ * as much as it covers. The path is no part of the picture the glyphs are made
+ * from; the last pass draws it as a line over the print.
+ *
  * The pointer carries a lens without an edge: towards its middle the glyphs
  * thin out, cell by cell, and the picture they stand for shows through.
  */
@@ -297,6 +302,7 @@ ${NIGHT_MASK}
 ${NOISE}
 ${TERRAIN}
 ${SUN}
+${LENS}
 
 // A contour line. The spread is how far the value moves from one pixel to the
 // next on the smooth surface and sets the width of the stroke; the density is
@@ -308,6 +314,22 @@ float lineAt(float value, float spread, float density, float width) {
     float crowding = 1.0 - smoothstep(0.22, 0.5, density);
 
     return (1.0 - smoothstep(width - 0.6, width + 0.6, fromLine)) * crowding;
+}
+
+// The same line as a pen draws it: so many pixels to either side of its
+// middle, with an edge one pixel soft. Its width is measured on the screen
+// itself, facet by facet, so it is the same pen everywhere; where the lines
+// would stand closer than three pixels they are left out.
+float penAt(float value, float reach) {
+    float pixel = max(fwidth(value), 1e-5);
+    float fromLine = abs(fract(value - 0.5) - 0.5) / pixel;
+
+    return clamp(reach + 0.5 - fromLine, 0.0, 1.0) * (1.0 - smoothstep(0.2, 0.42, pixel));
+}
+
+// Half the width of the flight path, in pixels: a little heavier close to the camera
+float reachOfPath(float pixel) {
+    return clamp(0.035 / pixel, 0.7, 1.3);
 }
 
 void main() {
@@ -361,19 +383,28 @@ void main() {
     // so a facet that only lost its lines is not also printed darker than its slope
     float crowded = max(smoothstep(0.22, 0.5, spread / 2.0), grazing * 0.6) * smoothstep(0.35, 1.6, height);
 
-    // The flight path, dashed along the valley floor. It keeps the width of a pen
-    // stroke on screen however close it is, so it prints as a line and not as blocks.
+    // The lines above are as heavy as the glyphs need them: a glyph is picked by
+    // how much ink a cell holds. Seen as they are, under the lens, they were
+    // smears. There the land is drawn the way the flight path is: in fine lines
+    // that run along the valley, each a set distance from the path, rising and
+    // falling with the ground they cross, and the relief as a soft shade from
+    // the side of the sun. Lines of equal distance stay whole on a mesh of flat
+    // facets, where lines of equal height break at every edge. The tone that
+    // stands in for crowded lines has no place there: the pen leaves those out.
+    // The change is done before the lens lets the picture through.
+    float shown = smoothstep(0.0, 0.22, lensAt(gl_FragCoord.xy));
     float acrossPath = vWorld.x - pathX(vWorld.z);
-    float stroke = clamp(0.06, fwidth(acrossPath) * 1.1, fwidth(acrossPath) * 2.3);
-    float dash = (1.0 - smoothstep(stroke * 0.6, stroke, abs(acrossPath))) * step(fract(vWorld.z / 4.0), 0.42);
+    float fine = penAt(abs(acrossPath) / 6.0, 0.5) * 0.5 * smoothstep(0.35, 1.6, height);
 
-    float mark = max(contour, dash * 0.85);
+    float mark = mix(contour, fine, shown);
+    float shade = mix(1.0, 0.55, shown);
+    float filled = crowded * (1.0 - shown);
 
-    vec3 dayTone = uPaperDay * (1.0 - 0.62 * pow(1.0 - light, 1.6) * slope - 0.22 * crowded);
+    vec3 dayTone = uPaperDay * (1.0 - 0.62 * pow(1.0 - light, 1.6) * slope * shade - 0.22 * filled);
     vec3 day = mix(dayTone, uInkDay, mark);
 
     float lift = smoothstep(0.0, 36.0, height);
-    vec3 nightTone = uPaperNight + uInkNight * (0.22 * pow(light, 1.6) * slope + 0.16 * crowded);
+    vec3 nightTone = uPaperNight + uInkNight * (0.22 * pow(light, 1.6) * slope * shade + 0.16 * filled);
     vec3 dark = mix(nightTone, uInkNight * (0.62 + 0.38 * lift), mark);
 
     float fog = 1.0 - exp(-pow(distanceToCamera / uFogDistance, 2.2));
@@ -385,12 +416,26 @@ void main() {
     // sun is in front (see the cell shader).
     float sun = sunAt(towards) * (1.0 - night);
 
-    gl_FragColor = vec4(mix(mix(mix(day, dark, night), sky, fog), uSun, sunPrinted(towards) * (1.0 - night)), 1.0);
+    // The flight path, dashed along the valley floor. It is a line and should
+    // read as one however far it runs, so it is kept out of the picture the
+    // glyphs are made from and handed on as a mask (see the last pass). It keeps
+    // the width of a pen stroke on screen, and its dashes end as cleanly as its
+    // sides; where they get too small to draw, they run together into a line of
+    // their average weight.
+    float pathPixel = max(fwidth(acrossPath), 1e-5);
+    float stroke = clamp(reachOfPath(pathPixel) + 0.5 - abs(acrossPath) / pathPixel, 0.0, 1.0);
+    float along = vWorld.z / 4.0;
+    float alongPixel = max(fwidth(along), 1e-5);
+    float dashes = clamp((0.21 - abs(fract(along + 0.29) - 0.5)) / alongPixel + 0.5, 0.0, 1.0);
+    dashes = mix(dashes, 0.42, smoothstep(0.12, 0.35, alongPixel));
+    float path = stroke * dashes * (1.0 - fog) * (1.0 - sun);
+
+    gl_FragColor = vec4(mix(mix(mix(day, dark, night), sky, fog), uSun, sunPrinted(towards) * (1.0 - night)), 1.0 - path);
     outMeta = vec4(0.0, 0.0, sun, 0.0);
 }
 `;
 
-/** Shared by covers, their shadows and their tethers: all three fade with distance. */
+/** Shared by covers and their tethers: both fade with distance. */
 const HAZE = /* glsl */ `
 uniform vec3 uCamera;
 uniform float uFogDistance;
@@ -450,32 +495,17 @@ void main() {
 }
 `;
 
-/** Soft contact shadow under a standing cover; only the day has one. */
-export const SHADOW_FRAGMENT = /* glsl */ `
-${NO_COVER}
-uniform vec2 uViewport;
-uniform vec3 uInkDay;
-
-varying vec2 vUv;
-
-${NIGHT_MASK}
-${HAZE}
-
-void main() {
-    float night = nightAt(gl_FragCoord.xy / uViewport);
-    vec2 fromCentre = (vUv - 0.5) * 2.0;
-    float shade = (1.0 - smoothstep(0.0, 1.0, length(fromCentre))) * (1.0 - night);
-
-    gl_FragColor = vec4(uInkDay, shade * 0.5 * presenceAt());
-    outMeta = vec4(0.0);
-}
-`;
-
-/** The line that pins a floating night cover to its place on the map. */
+/**
+ * The line that pins a floating night cover to its place on the map. Like the
+ * flight path it is a line and is drawn as one: its strip adds nothing to the
+ * picture and takes its stroke out of the picture's alpha (see the blending of
+ * its material), from where the last pass draws it.
+ */
 export const TETHER_FRAGMENT = /* glsl */ `
 ${NO_COVER}
 uniform vec2 uViewport;
-uniform vec3 uInkNight;
+
+varying vec2 vUv;
 
 ${NIGHT_MASK}
 ${HAZE}
@@ -485,7 +515,13 @@ void main() {
 
     if (night < 0.5) discard;
 
-    gl_FragColor = vec4(uInkNight * 0.7, presenceAt());
+    // A pen stroke down the middle of the strip, as wide on screen as the path
+    float pixel = max(fwidth(vUv.x), 1e-5);
+    float stroke = clamp(1.2 - abs(vUv.x - 0.5) / pixel, 0.0, 1.0) * presenceAt();
+
+    if (stroke < 0.004) discard;
+
+    gl_FragColor = vec4(0.0, 0.0, 0.0, stroke);
     outMeta = vec4(0.0);
 }
 `;
@@ -609,6 +645,12 @@ void main() {
         own += coverAt(vec2(INNER[i].x, 1.0 - INNER[i].y));
     }
 
+    // A line leaves part of its cell empty; a tone fills all six regions alike.
+    // The land prints both, and the last pass sets the tone back behind the lines.
+    float least = min(min(min(inner[0], inner[1]), min(inner[2], inner[3])), min(inner[4], inner[5]));
+    float most = max(max(max(inner[0], inner[1]), max(inner[2], inner[3])), max(inner[4], inner[5]));
+    float even = most > 1e-3 ? smoothstep(0.4, 0.8, least / most) : 0.0;
+
     float outer[10];
 
     for (int i = 0; i < 10; i++) {
@@ -704,11 +746,14 @@ void main() {
 
     // Cover data is stored weighted by how much of the pixel the cover fills.
     // Red: how far this cell shows the photograph. Green: how far text clears it.
+    // Blue: how far the cell prints a tone of the land and not a line. A cover
+    // and the sun keep their full colour.
     float seed = hash21(cell);
     float reveal = own.a > 1e-3 ? revealOf(own.rg / own.a, seed) : 0.0;
+    float tone = isSun ? 0.0 : even * (1.0 - smoothstep(0.0, 0.6, own.a));
 
     outColor = vec4(isSun ? uSun : colorSum / 6.0, float(best) / 255.0);
-    outMeta = vec4(reveal, quiet, 0.0, 1.0);
+    outMeta = vec4(reveal, quiet, tone, 1.0);
 }
 `;
 
@@ -805,6 +850,10 @@ void main() {
     vec3 difference = info.rgb - paper;
     vec3 pushed = clamp(paper + difference / max(max3(abs(difference)), 1e-3) * 0.94, 0.0, 1.0);
     vec3 glyphColor = mix(ink, pushed, uColored);
+    // The land is lines and, where they crowd or a slope lies in shade, tone.
+    // Printed in the same ink the two ran together into a wall of characters;
+    // the tone steps back to a grey and the lines stand on it.
+    glyphColor = mix(glyphColor, mix(paper, glyphColor, mix(0.42, 0.5, night)), state.b);
     glyphColor = mix(glyphColor, uFrontier, clamp(max(frontier, ring), 0.0, 1.0));
 
     mask *= appear * (1.0 - cleared);
@@ -819,21 +868,33 @@ void main() {
     // soft edge: the cells cleared for it, blended from cell to cell.
     float through = smoothstep(0.06, 0.7, lensAt(pixel));
 
+    // How far text clears this spot: the cells cleared for it, blended from cell to cell
+    vec2 at = cellPosition - 0.5;
+    ivec2 corner = ivec2(floor(at));
+    vec2 blend = fract(at);
+    ivec2 last = ivec2(uGrid) - 1;
+    float quiet = mix(
+        mix(texelFetch(tCellMeta, clamp(corner, ivec2(0), last), 0).g, texelFetch(tCellMeta, clamp(corner + ivec2(1, 0), ivec2(0), last), 0).g, blend.x),
+        mix(texelFetch(tCellMeta, clamp(corner + ivec2(0, 1), ivec2(0), last), 0).g, texelFetch(tCellMeta, clamp(corner + ivec2(1, 1), ivec2(0), last), 0).g, blend.x),
+        blend.y
+    );
+    float room = 1.0 - smoothstep(0.2, 0.8, quiet);
+
     if (through > 0.0) {
-        vec2 at = cellPosition - 0.5;
-        ivec2 corner = ivec2(floor(at));
-        vec2 blend = fract(at);
-        ivec2 last = ivec2(uGrid) - 1;
-        float quiet = mix(
-            mix(texelFetch(tCellMeta, clamp(corner, ivec2(0), last), 0).g, texelFetch(tCellMeta, clamp(corner + ivec2(1, 0), ivec2(0), last), 0).g, blend.x),
-            mix(texelFetch(tCellMeta, clamp(corner + ivec2(0, 1), ivec2(0), last), 0).g, texelFetch(tCellMeta, clamp(corner + ivec2(1, 1), ivec2(0), last), 0).g, blend.x),
-            blend.y
-        );
-        vec3 plain = mix(scene.rgb, paper, smoothstep(0.2, 0.8, quiet));
+        vec3 plain = mix(paper, scene.rgb, room);
 
         color = mix(plain, glyphColor, mask * (1.0 - through) * (1.0 - reveal));
         color = mix(mix(cipher, photograph, reveal), color, through);
     }
+
+    // The flight path is drawn, not printed: a line over the glyphs, the same
+    // inside the lens and outside it. The scene hands it over as a mask (the
+    // alpha of the picture), already taken away wherever a hill or a cover
+    // stands in front of it. It is set in a grey that leaves the colours to the
+    // covers, and like the print it makes room for text.
+    float path = (1.0 - scene.a) * smoothstep(0.4, 1.0, uIntro) * room;
+
+    color = mix(color, mix(paper, ink, mix(0.3, 0.42, night)), path);
 
     outColor = vec4(color, 1.0);
 }

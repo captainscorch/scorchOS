@@ -644,7 +644,8 @@ export const createFlightPlan = (items: WorldItem[], aspect = 1.6): FlightPlan =
             return 1 - smoothstep(framings[index], framings[index] + FACING.approach, cameraZ - placement.z);
         },
         sunElevation,
-        sunSize: 0.069,
+        // On a wide screen the sun shares its corner with the headline and the navigation and is set a little smaller
+        sunSize: upright ? 0.069 : 0.061,
         fieldOfView,
         reelEdge,
         sunsetAzimuth,

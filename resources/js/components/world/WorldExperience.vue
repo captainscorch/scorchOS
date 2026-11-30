@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ArrowLoop from '@/components/ArrowLoop.vue';
 import ShowreelDialog from '@/components/ShowreelDialog.vue';
 import type { WorldFrame, WorldHandle } from '@/components/world/engine';
 import {
@@ -179,7 +180,7 @@ const breakable = (title: string): string => title.replace(/\.(?=\S)/g, '.\u200B
  * screen, within these bounds in pixels: close under a cover that is still
  * small in the distance or on a phone, further below one that fills the view.
  */
-const LABEL_DROP = { share: 0.095, least: 12, most: 40 };
+const LABEL_DROP = { share: 0.05, least: 10, most: 22 };
 let stageWidth = 0;
 let stageHeight = 0;
 
@@ -684,6 +685,11 @@ const placeHeroSun = () => {
     const radius = (Math.tan(plan.sunSize) / Math.tan((plan.fieldOfView(width / height) * Math.PI) / 360)) * (height / 2);
     const stageTop = stage.value.getBoundingClientRect().top;
     const bounds = headline.getBoundingClientRect();
+
+    // The land of the opening screen begins below the last line set over it, with
+    // some air between the two. On a large screen it does anyway; on a small
+    // laptop the lines reach further down, and the view makes room for them.
+    handle?.setHeroFloor((hero.value.getBoundingClientRect().bottom - stageTop + Math.max(24, height * 0.035)) / height);
 
     if (window.matchMedia('(min-width: 768px)').matches) {
         const lineHeight = parseFloat(getComputedStyle(headline).lineHeight) || bounds.height / 3;
@@ -1481,14 +1487,16 @@ onBeforeUnmount(() => {
                         :aria-label="t('world.outro.navigation')"
                         @focusin="onKeyboardFocus($event, late(0.99))"
                     >
+                        <!-- Links like every other on the site that leads to a page: the word and an arrow, no line under it -->
                         <Link
                             v-for="(page, index) in ['portfolio', 'about', 'blog', 'playground']"
                             :key="page"
                             :href="`/${page}`"
-                            class="group flex items-baseline gap-2 border-b border-b-white/30 pb-1 transition-colors hover:cursor-ne-resize hover:border-b-white"
+                            class="flex items-baseline gap-2 text-off-white/75 transition-colors hover:cursor-ne-resize hover:text-off-white"
                         >
-                            <span class="text-[0.7em] tabular-nums opacity-50">{{ pad(index + 1) }}</span>
+                            <span class="text-[0.7em] tabular-nums opacity-60">{{ pad(index + 1) }}</span>
                             <span>{{ t(`commandMenu.pages.${page}`) }}</span>
+                            <ArrowLoop />
                         </Link>
                     </nav>
                 </div>
@@ -1513,7 +1521,7 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- Spines: one tick per case study in its own colour, as on the portfolio shelf -->
+            <!-- Spines: one tick per case study. In ink, not in the colours of the projects: the covers are the colour of this page -->
             <!-- The strip is one hover zone without gaps, taller than its ticks: the pointer
                  does not fall out of it between two of them -->
             <nav
@@ -1524,7 +1532,8 @@ onBeforeUnmount(() => {
             >
                 <span data-quiet="box" data-quiet-when="flight" class="pointer-events-none absolute inset-x-3 bottom-4 h-5" aria-hidden="true"></span>
                 <template v-for="(item, index) in ordered" :key="item.slug">
-                    <span v-if="index === firstNight" class="mx-1.5 mb-4 h-3 w-px self-end bg-neutral-400/60" aria-hidden="true"></span>
+                    <!-- Day and night are two groups: a gap between them says so, where a hairline among the ticks read as a broken one -->
+                    <span v-if="index === firstNight" class="w-3" aria-hidden="true"></span>
                     <button
                         v-if="item.kind === 'project'"
                         type="button"
@@ -1538,9 +1547,8 @@ onBeforeUnmount(() => {
                         @blur="peekIndex = -1"
                     >
                         <span
-                            class="block w-[3px] rounded-[1px] transition-[height,opacity] duration-300 ease-out group-hover/spine:h-5 group-hover/spine:opacity-100"
-                            :class="activeIndex === index ? 'h-5 opacity-100' : 'h-2.5 opacity-45'"
-                            :style="{ backgroundColor: item.color }"
+                            class="block w-[3px] rounded-[1px] bg-neutral-900 transition-[height,opacity] duration-300 ease-out group-hover/spine:h-5 group-hover/spine:opacity-100 dark:bg-white"
+                            :class="activeIndex === index ? 'h-5 opacity-100' : 'h-2.5 opacity-30'"
                         ></span>
                     </button>
                 </template>

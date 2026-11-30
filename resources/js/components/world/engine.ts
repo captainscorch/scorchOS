@@ -10,7 +10,6 @@ import {
     COVER_FRAGMENT,
     COVER_VERTEX,
     FULLSCREEN_VERTEX,
-    SHADOW_FRAGMENT,
     SKY_FRAGMENT,
     TERRAIN_FRAGMENT,
     TERRAIN_VERTEX,
@@ -62,6 +61,13 @@ export interface WorldHandle {
     setRunning: (running: boolean) => void;
     /** Starts the cipher fading in. */
     reveal: () => void;
+    /**
+     * How far down the opening screen the lines set over the morning reach, as
+     * a fraction of the canvas from its top. The land begins below that: on a
+     * short screen the view looks further up, until it does. Set before the sun
+     * is placed, which is seen through the same view.
+     */
+    setHeroFloor: (share: number) => void;
     /**
      * Where the sun should stand on the opening screen, as a fraction of the
      * canvas from its top left. The page knows where the headline leaves room.
@@ -160,14 +166,14 @@ interface Cover {
     reel: boolean;
     /** How far it has turned to how it stands framed. A cover of the day or the night turns with the flight (see `squaringOf` of the plan). */
     squared: number;
-    /** The shadow on the ground under a cover of the day, which turns with it. */
-    shadow: THREE.Object3D | null;
     /** The film that feeds this cover's picture, while the flight is near; only the showreel has one. */
     video: HTMLVideoElement | null;
     /** No film could be played; the cover shows its still instead. */
     filmFailed: boolean;
     /** When a refused attempt to play may be repeated, in milliseconds. */
     playAfter: number;
+    /** The line that holds a cover of the night in its place; it turns to face the camera. */
+    tether: THREE.Object3D | null;
     /** The face on its far side that carries a review; only a reviewed film has one. */
     back: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null;
     /** A sheet of paper behind that face, a little larger than it: what a held card stands on. */
@@ -199,6 +205,17 @@ const CORNERS = [
     [-1, 1],
     [1, 1],
 ] as const;
+
+/**
+ * Where the land ends against the sky on the opening screen, under the lines
+ * that are set there: so many radians above the horizontal, seen from where the
+ * flight starts. Measured from the picture; the hills to the right of the
+ * valley stand higher, but no line reaches that far.
+ */
+const HERO_SKYLINE = 0.15;
+
+/** Width, in world units, of the strip that carries the line under a cover of the night: room enough for a pen stroke at any distance. */
+const TETHER_STRIP = 0.8;
 
 /** Seconds a cover takes to turn over and travel to the middle of the screen, and the same back. */
 const TURN_TIME = 0.8;
@@ -638,10 +655,11 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
     const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
     blank.needsUpdate = true;
 
-    // Covers, shadows and tethers are laid over the land with their own opacity:
-    // soft edges, and a far cover that thins out instead of hiding what is behind
-    // it. Each output blends with its own alpha, so a shadow or a tether, which
-    // write zero into the second one, leave the cover data alone.
+    // Covers and tethers are laid over the land with their own opacity: soft
+    // edges, and a far cover that thins out instead of hiding what is behind it.
+    // Each output blends with its own alpha, so a tether, which writes zero into
+    // the second one, leaves the cover data alone. In the picture that same
+    // blend takes the flight path away under whatever covers it (see shaders.ts).
     const layered = {
         transparent: true,
         blending: THREE.CustomBlending,
@@ -681,40 +699,35 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         scene.add(mesh);
 
         const night = item.chapter === 'night';
-        let shadow: THREE.Object3D | null = null;
+
+        let tether: THREE.Object3D | null = null;
 
         if (night) {
+            // The line that holds a cover of the night is drawn like the flight path:
+            // not into the picture, where it would print as a column of characters,
+            // but into the mask the last pass draws its lines from. A strip that
+            // faces the camera carries it, with the line down its middle.
             const length = Math.max(placement.y - placement.height / 2, 0.1);
-            const tether = new THREE.Mesh(
-                new THREE.BoxGeometry(0.06, length, 0.06),
+
+            tether = new THREE.Mesh(
+                new THREE.PlaneGeometry(TETHER_STRIP, length),
                 new THREE.ShaderMaterial({
                     vertexShader: COVER_VERTEX,
                     fragmentShader: TETHER_FRAGMENT,
                     uniforms: { ...shared, uPresence: presence },
+                    side: THREE.DoubleSide,
+                    depthWrite: false,
                     ...layered,
+                    // Leaves the picture as it is and takes from its alpha, which is where the lines are kept
+                    blendSrc: THREE.ZeroFactor,
+                    blendDst: THREE.OneFactor,
+                    blendSrcAlpha: THREE.ZeroFactor,
+                    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
                 }),
             );
             tether.position.set(placement.x, length / 2, placement.z);
             tether.renderOrder = -1;
             scene.add(tether);
-        } else {
-            shadow = new THREE.Mesh(
-                new THREE.PlaneGeometry(placement.width * 1.4, 1.7).rotateX(-Math.PI / 2),
-                new THREE.ShaderMaterial({
-                    vertexShader: COVER_VERTEX,
-                    fragmentShader: SHADOW_FRAGMENT,
-                    uniforms: { ...shared, uPresence: presence },
-                    depthWrite: false,
-                    ...layered,
-                    // Darkens the ground and nothing else
-                    blendSrcAlpha: THREE.ZeroFactor,
-                    blendDstAlpha: THREE.OneFactor,
-                }),
-            );
-            shadow.rotation.y = placement.yaw;
-            shadow.position.set(placement.x, 0.02, placement.z);
-            shadow.renderOrder = -1;
-            scene.add(shadow);
         }
 
         // The label hangs below the bottom corner that faces the flight path, or on a narrow screen below the other one
@@ -818,7 +831,6 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
             row: item.chapter === 'evening',
             reel: item.kind === 'reel',
             squared: 0,
-            shadow,
             video: null,
             filmFailed: false,
             playAfter: 0,
@@ -826,6 +838,7 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
             mat,
             home: mesh.position.clone(),
             rest: mesh.rotation.clone(),
+            tether,
             turned: false,
             turn: 0,
             nearer: 0,
@@ -928,6 +941,8 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
     let maskPaint: ((context: CanvasRenderingContext2D) => void) | null = null;
 
     const heroSun: { azimuth: number; elevation: number } = { azimuth: plan.sunsetAzimuth, elevation: plan.sunElevation(0) };
+    /** How much further up the opening view looks than the plan says, in radians, so the land begins below the lines set over the morning (see `setHeroFloor`). */
+    let heroLift = 0;
     /** Angle between the flight direction and the sun by day: a little over half way to the right edge. */
     let sunBeside = 0.36;
     const heroCamera = camera.clone();
@@ -1212,8 +1227,10 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         parallax.x += ((leans ? pointer.x / width - 0.5 : 0) - parallax.x) * (1 - Math.exp(-delta * 3));
         parallax.y += ((leans ? pointer.y / height - 0.5 : 0) - parallax.y) * (1 - Math.exp(-delta * 3));
 
+        const heroWeight = plan.heroWeight(progress);
+
         camera.position.set(state.x, state.y + Math.sin(time * 0.6) * 0.05, state.z);
-        camera.rotation.set(state.pitch - parallax.y * 0.035, state.yaw - parallax.x * 0.06, state.roll);
+        camera.rotation.set(state.pitch + heroLift * heroWeight - parallax.y * 0.035, state.yaw - parallax.x * 0.06, state.roll);
         camera.updateMatrixWorld();
         shared.uCamera.value.copy(camera.position);
         // The higher the flight, the further the eye reaches
@@ -1224,7 +1241,6 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         terrainUniforms.uOrigin.value.set(Math.round(state.x / step) * step, Math.round((state.z - TERRAIN_SIZE * TERRAIN_LEAD) / step) * step);
 
         // Sun and the sweep of night that starts where it sets
-        const heroWeight = plan.heroWeight(progress);
         // On the opening screen the sun stands wherever the headline leaves room, on a
         // phone that is over the land; only once the flight is under way can it set
         shared.uSunHorizon.value = 1 - heroWeight;
@@ -1315,9 +1331,9 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
             // A cover of the day or the night turns as the flight comes up to it, from
             // how it was placed to square to the camera, and stands straight on
             // screen by the time it is framed. Whatever hangs on how it stands
-            // follows: the two corners its label can hang from, and the shadow
-            // under it. The line that holds a cover of the night stands under its
-            // middle, the axis of the turn. Picking reads the cover itself.
+            // follows: the two corners its label can hang from. The line that
+            // holds a cover of the night stands under its middle, the axis of the
+            // turn. Picking reads the cover itself.
             const squared = plan.squaringOf(index, camera.position.z);
             const framed = plan.placements[index].framed;
 
@@ -1334,10 +1350,10 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
                 cover.mesh.updateMatrixWorld();
                 cover.mesh.localToWorld(cover.anchor.set((-placement.side * placement.width) / 2, -placement.height / 2, 0));
                 cover.mesh.localToWorld(cover.outer.set((placement.side * placement.width) / 2, -placement.height / 2, 0));
+            }
 
-                if (cover.shadow) {
-                    cover.shadow.rotation.y = cover.mesh.rotation.y;
-                }
+            if (cover.tether) {
+                cover.tether.rotation.y = Math.atan2(camera.position.x - cover.tether.position.x, camera.position.z - cover.tether.position.z);
             }
 
             // A turned cover goes back to its place once the flight moves on from where it was turned
@@ -1586,12 +1602,21 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
                 introStart = performance.now() / 1000;
             }
         },
+        setHeroFloor: (share) => {
+            // The land ends where the view meets its skyline, a fixed angle above the
+            // horizontal; how far down the screen that is depends on how far up the
+            // view looks. It looks up as far as it takes to put the skyline at `share`.
+            const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+            const wanted = HERO_SKYLINE + Math.atan((share - 0.5) * 2 * slope);
+
+            heroLift = Math.max(0, wanted - plan.cameraAt(0).pitch);
+        },
         setHeroSun: (x, y) => {
             // Looks through the opening camera at that spot and notes the direction
             const opening = plan.cameraAt(0);
             heroCamera.copy(camera);
             heroCamera.position.set(opening.x, opening.y, opening.z);
-            heroCamera.rotation.set(opening.pitch, opening.yaw, opening.roll);
+            heroCamera.rotation.set(opening.pitch + heroLift, opening.yaw, opening.roll);
             heroCamera.updateMatrixWorld();
 
             const direction = projected
