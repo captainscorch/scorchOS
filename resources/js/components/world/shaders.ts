@@ -124,12 +124,19 @@ float terrainHeight(vec2 p, float footprint) {
 /** A flat sun and three thin echoes around it, like a chart symbol. */
 const SUN = /* glsl */ `
 uniform vec3 uSunDirection;
+uniform vec3 uSunScreen;
 uniform float uSunSize;
 uniform float uSunHorizon;
 uniform vec3 uSun;
 
-float sunAngle(vec3 direction) {
-    return acos(clamp(dot(direction, uSunDirection), -1.0, 1.0));
+// How far a pixel is from the middle of the sun, as an angle. It is measured on
+// the screen and not on the sky: a circle on the sky comes out as an oval
+// wherever it stands away from the middle of the picture, and the sun is a
+// drawn symbol that is round wherever it stands. uSunScreen holds that point in
+// pixels and the angle one pixel spans in the middle of the view (0 while the
+// sun is behind the camera).
+float sunAngle() {
+    return uSunScreen.z > 0.0 ? distance(gl_FragCoord.xy, uSunScreen.xy) * uSunScreen.z : 3.14;
 }
 
 // Where the sun is allowed to show: everywhere on the opening screen, above the horizon afterwards
@@ -138,7 +145,7 @@ float sunRise(vec3 direction) {
 }
 
 float sunAt(vec3 direction) {
-    float angle = sunAngle(direction);
+    float angle = sunAngle();
     float disc = 1.0 - smoothstep(uSunSize - 0.003, uSunSize, angle);
     float rings = 0.0;
     rings += (1.0 - smoothstep(0.0, 0.0035, abs(angle - uSunSize * 1.42))) * 0.6;
@@ -158,7 +165,7 @@ float sunStroke(float angle, float radius, float soft) {
 }
 
 float sunPrinted(vec3 direction) {
-    float angle = sunAngle(direction);
+    float angle = sunAngle();
     float soft = max(fwidth(angle), 1e-5);
     float disc = clamp((uSunSize - angle) / soft + 0.5, 0.0, 1.0);
     float rings = sunStroke(angle, uSunSize * 1.42, soft) * 0.6;
@@ -435,7 +442,7 @@ void main() {
 }
 `;
 
-/** Shared by covers and their tethers: both fade with distance. */
+/** A cover fades with distance. */
 const HAZE = /* glsl */ `
 uniform vec3 uCamera;
 uniform float uFogDistance;
@@ -499,37 +506,6 @@ void main() {
 
     gl_FragColor = vec4(image, opacity);
     outMeta = vec4(uResolve, vUv.y, 0.0, opacity);
-}
-`;
-
-/**
- * The line that pins a floating night cover to its place on the map. Like the
- * flight path it is a line and is drawn as one: its strip adds nothing to the
- * picture and takes its stroke out of the picture's alpha (see the blending of
- * its material), from where the last pass draws it.
- */
-export const TETHER_FRAGMENT = /* glsl */ `
-${NO_COVER}
-uniform vec2 uViewport;
-
-varying vec2 vUv;
-
-${NIGHT_MASK}
-${HAZE}
-
-void main() {
-    float night = nightAt(gl_FragCoord.xy / uViewport);
-
-    if (night < 0.5) discard;
-
-    // A pen stroke down the middle of the strip, as wide on screen as the path
-    float pixel = max(fwidth(vUv.x), 1e-5);
-    float stroke = clamp(1.2 - abs(vUv.x - 0.5) / pixel, 0.0, 1.0) * presenceAt();
-
-    if (stroke < 0.004) discard;
-
-    gl_FragColor = vec4(0.0, 0.0, 0.0, stroke);
-    outMeta = vec4(0.0);
 }
 `;
 

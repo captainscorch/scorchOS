@@ -58,7 +58,7 @@
             "scrollHint": "(scroll down or hit Enter to continue)",
             "swipeHint": "(swipe down to continue)",
             "continue": "Continue to the overview",
-            "description": "I'm a design engineer based in Germany with a passion for creating modern and functional digital experiences."
+            "description": "I'm a design engineer based in Germany, designing and building modern, functional products with an eye for detail."
         }
     },
     "commandMenu": {
@@ -384,7 +384,7 @@
         "evening": {
             "kicker": "17:30 / evening",
             "title": "Off the clock",
-            "text": "Gravel rides, calisthenics and strength training. And four films and four albums I keep coming back to. Check my latest watched films and favorites on my {letterboxd}.",
+            "text": "Gravel rides, calisthenics and hiking. And four films and four albums I keep coming back to. What I watched last is on my {letterboxd}.",
             "film": "Film",
             "album": "Album",
             "review": "Review",
@@ -392,12 +392,12 @@
             "rated": "My review, {stars} of 5 stars:"
         },
         "dusk": {
-            "line": "Then it gets dark, and I open the laptop again."
+            "line": "The sun goes down, dark mode comes on."
         },
         "night": {
             "kicker": "21:00 / after hours",
             "title": "By night",
-            "text": "After hours I build things of my own: a training app, a space MMO, a second dock for macOS. This is where I push my limits."
+            "text": "After hours I work on things of my own: a training app, a space MMO, a second dock for macOS. This is where I try new things and build what I'd use myself."
         },
         "outro": {
             "title": "Somewhere in between, I sleep.",

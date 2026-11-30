@@ -2,7 +2,7 @@
 import LyftdLogo from '@/components/logos/LyftdLogo.vue';
 import UnlimitedStudioLogo from '@/components/logos/UnlimitedStudioLogo.vue';
 import TextReveal from '@/components/TextReveal.vue';
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 /**
@@ -55,6 +55,12 @@ const fit = () => {
     emit('fitted');
 };
 
+// On a phone the sentence wraps as it comes. The German one carries a longer
+// word pair ("Tagsüber entwickle"), which at the size of the English headline
+// no longer fits a line and left "Tagsüber" standing alone: German is set a
+// touch smaller there, so both languages fall into four lines.
+const narrowSize = computed(() => (locale.value === 'de' ? 'text-[clamp(1.75rem,9vw,3.5rem)]' : 'text-[clamp(1.75rem,9.6vw,3.5rem)]'));
+
 onMounted(() => {
     fit();
     document.fonts.ready.then(fit);
@@ -73,7 +79,8 @@ watch(locale, async () => {
     <h1
         v-if="variant === 'personal'"
         ref="headline"
-        class="relative font-sans text-[clamp(1.75rem,9.6vw,3.5rem)] leading-[1.12] font-bold tracking-[-0.015em] md:leading-[1.08] md:tracking-[-0.02em]"
+        class="relative font-sans leading-[1.12] font-bold tracking-[-0.015em] md:leading-[1.08] md:tracking-[-0.02em]"
+        :class="narrowSize"
     >
         <span data-line data-quiet class="block md:w-fit md:whitespace-nowrap md:[&_*]:whitespace-nowrap">
             <TextReveal :text="t('world.hero.hello')" :delay="0.2" class="align-baseline" />

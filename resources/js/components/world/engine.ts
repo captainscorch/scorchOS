@@ -13,7 +13,6 @@ import {
     SKY_FRAGMENT,
     TERRAIN_FRAGMENT,
     TERRAIN_VERTEX,
-    TETHER_FRAGMENT,
 } from './shaders';
 
 export interface WorldFrame {
@@ -172,8 +171,6 @@ interface Cover {
     filmFailed: boolean;
     /** When a refused attempt to play may be repeated, in milliseconds. */
     playAfter: number;
-    /** The line that holds a cover of the night in its place; it turns to face the camera. */
-    tether: THREE.Object3D | null;
     /** The face on its far side that carries a review; only a reviewed film has one. */
     back: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null;
     /** A sheet of paper behind that face, a little larger than it: what a held card stands on. */
@@ -213,9 +210,6 @@ const CORNERS = [
  * valley stand higher, but no line reaches that far.
  */
 const HERO_SKYLINE = 0.15;
-
-/** Width, in world units, of the strip that carries the line under a cover of the night: room enough for a pen stroke at any distance. */
-const TETHER_STRIP = 0.8;
 
 /** Seconds a cover takes to turn over and travel to the middle of the screen, and the same back. */
 const TURN_TIME = 0.8;
@@ -590,6 +584,7 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         uTime: { value: 0 },
         uCamera: { value: new THREE.Vector3() },
         uSunDirection: { value: new THREE.Vector3(0, 1, 0) },
+        uSunScreen: { value: new THREE.Vector3() },
         uSunSize: { value: plan.sunSize },
         uSunHorizon: { value: 1 },
         uPixelAngle: { value: 0.001 },
@@ -655,11 +650,10 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
     const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
     blank.needsUpdate = true;
 
-    // Covers and tethers are laid over the land with their own opacity: soft
-    // edges, and a far cover that thins out instead of hiding what is behind it.
-    // Each output blends with its own alpha, so a tether, which writes zero into
-    // the second one, leaves the cover data alone. In the picture that same
-    // blend takes the flight path away under whatever covers it (see shaders.ts).
+    // Covers are laid over the land with their own opacity: soft edges, and a far
+    // cover that thins out instead of hiding what is behind it. Each output
+    // blends with its own alpha. In the picture that same blend takes the flight
+    // path away under whatever covers it (see shaders.ts).
     const layered = {
         transparent: true,
         blending: THREE.CustomBlending,
@@ -699,36 +693,6 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         mesh.position.set(placement.x, placement.y, placement.z);
         mesh.updateMatrixWorld();
         scene.add(mesh);
-
-        let tether: THREE.Object3D | null = null;
-
-        if (night) {
-            // The line that holds a cover of the night is drawn like the flight path:
-            // not into the picture, where it would print as a column of characters,
-            // but into the mask the last pass draws its lines from. A strip that
-            // faces the camera carries it, with the line down its middle.
-            const length = Math.max(placement.y - placement.height / 2, 0.1);
-
-            tether = new THREE.Mesh(
-                new THREE.PlaneGeometry(TETHER_STRIP, length),
-                new THREE.ShaderMaterial({
-                    vertexShader: COVER_VERTEX,
-                    fragmentShader: TETHER_FRAGMENT,
-                    uniforms: { ...shared, uPresence: presence },
-                    side: THREE.DoubleSide,
-                    depthWrite: false,
-                    ...layered,
-                    // Leaves the picture as it is and takes from its alpha, which is where the lines are kept
-                    blendSrc: THREE.ZeroFactor,
-                    blendDst: THREE.OneFactor,
-                    blendSrcAlpha: THREE.ZeroFactor,
-                    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-                }),
-            );
-            tether.position.set(placement.x, length / 2, placement.z);
-            tether.renderOrder = -1;
-            scene.add(tether);
-        }
 
         // The label hangs below the bottom corner that faces the flight path, or on a narrow screen below the other one
         const anchor = mesh.localToWorld(new THREE.Vector3((-placement.side * placement.width) / 2, -placement.height / 2, 0));
@@ -840,7 +804,6 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
             mat,
             home: mesh.position.clone(),
             rest: mesh.rotation.clone(),
-            tether,
             turned: false,
             turn: 0,
             nearer: 0,
@@ -958,6 +921,7 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
     const ndc = new THREE.Vector2();
     const projected = new THREE.Vector3();
     const sunHorizon = new THREE.Vector3();
+    const sunOnScreen = new THREE.Vector3();
     const labels = new Float32Array(covers.length * LABEL_STRIDE);
     // What the pointer can hit: every cover, and the back of those that have one
     const faces: THREE.Object3D[] = [];
@@ -1252,6 +1216,24 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
         const azimuth = flown * (1 - heroWeight) + heroSun.azimuth * heroWeight;
         shared.uSunDirection.value.set(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), -Math.cos(azimuth) * Math.cos(elevation));
 
+        // The sun is a drawn symbol and stays round wherever it stands. A circle on
+        // the sky would come out as an oval away from the middle of the picture, so
+        // the shaders measure from the point where the sun stands on screen, in
+        // pixels, and count each as the angle one spans in the middle of the view.
+        sunOnScreen.copy(shared.uSunDirection.value).transformDirection(camera.matrixWorldInverse);
+
+        if (sunOnScreen.z < -0.05) {
+            sunOnScreen.copy(shared.uSunDirection.value).multiplyScalar(600).add(camera.position).project(camera);
+            shared.uSunScreen.value.set(
+                (sunOnScreen.x * 0.5 + 0.5) * resolution.x,
+                (sunOnScreen.y * 0.5 + 0.5) * resolution.y,
+                shared.uPixelAngle.value,
+            );
+        } else {
+            // Behind the camera there is no such point
+            shared.uSunScreen.value.z = 0;
+        }
+
         sunHorizon.set(Math.sin(azimuth), 0.004, -Math.cos(azimuth)).multiplyScalar(600).add(camera.position).project(camera);
         const centreX = sunHorizon.x * 0.5 + 0.5;
         const centreY = sunHorizon.y * 0.5 + 0.5;
@@ -1333,9 +1315,8 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
             // A cover of the day or the night turns as the flight comes up to it, from
             // how it was placed to square to the camera, and stands straight on
             // screen by the time it is framed. Whatever hangs on how it stands
-            // follows: the two corners its label can hang from. The line that
-            // holds a cover of the night stands under its middle, the axis of the
-            // turn. Picking reads the cover itself.
+            // follows: the two corners its label can hang from. Picking reads the
+            // cover itself.
             const squared = plan.squaringOf(index, camera.position.z);
             const framed = plan.placements[index].framed;
 
@@ -1352,10 +1333,6 @@ export const createWorld = async (canvas: HTMLCanvasElement, options: WorldOptio
                 cover.mesh.updateMatrixWorld();
                 cover.mesh.localToWorld(cover.anchor.set((-placement.side * placement.width) / 2, -placement.height / 2, 0));
                 cover.mesh.localToWorld(cover.outer.set((placement.side * placement.width) / 2, -placement.height / 2, 0));
-            }
-
-            if (cover.tether) {
-                cover.tether.rotation.y = Math.atan2(camera.position.x - cover.tether.position.x, camera.position.z - cover.tether.position.z);
             }
 
             // A turned cover goes back to its place once the flight moves on from where it was turned
