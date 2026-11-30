@@ -59,8 +59,6 @@ const plan = createFlightPlan(props.items, typeof window !== 'undefined' ? windo
 const ordered = plan.items;
 const pad = (value: number): string => String(value).padStart(2, '0');
 
-const firstNight = ordered.findIndex((item) => item.chapter === 'night');
-
 // Every cover is counted within its own kind: case study 04 of 22, film 01 of 04.
 // The showreel is one of a kind; in place of a number it states its running time.
 const counts = { project: 0, reel: 0, film: 0, album: 0 };
@@ -1532,8 +1530,6 @@ onBeforeUnmount(() => {
             >
                 <span data-quiet="box" data-quiet-when="flight" class="pointer-events-none absolute inset-x-3 bottom-4 h-5" aria-hidden="true"></span>
                 <template v-for="(item, index) in ordered" :key="item.slug">
-                    <!-- Day and night are two groups: a gap between them says so, where a hairline among the ticks read as a broken one -->
-                    <span v-if="index === firstNight" class="w-3" aria-hidden="true"></span>
                     <button
                         v-if="item.kind === 'project'"
                         type="button"
