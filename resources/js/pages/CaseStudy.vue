@@ -77,7 +77,6 @@ const storyPreview = computed(() => {
 const ogTitle = computed(() =>
     project.value ? `${project.value.client}: ${project.value.title} Case Study – Daniel Schmier` : 'Case Study – Daniel Schmier',
 );
-const ogImage = computed(() => project.value?.image || '');
 
 const ogUrl = computed(() => {
     if (typeof window !== 'undefined') {
@@ -579,13 +578,11 @@ onUnmounted(() => {
         <meta property="og:url" :content="ogUrl" />
         <meta property="og:title" :content="ogTitle" />
         <meta property="og:description" :content="pageDescription" />
-        <meta property="og:image" :content="ogImage" />
 
         <!-- Twitter (X) -->
         <meta name="twitter:url" :content="ogUrl" />
         <meta name="twitter:title" :content="ogTitle" />
         <meta name="twitter:description" :content="pageDescription" />
-        <meta name="twitter:image" :content="ogImage" />
 
         <!-- JSON-LD -->
         <component :is="'script'" v-if="jsonLd" type="application/ld+json">
