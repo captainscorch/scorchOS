@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AddMarkdownAlternateLinkHeader;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RedirectTrailingSlash;
 use App\Http\Middleware\ServeMarkdownTwin;
 use App\Http\Middleware\VaryHomeByVisitor;
 use App\Services\HomeVersion;
@@ -20,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->prepend(RedirectTrailingSlash::class);
+
         // Written by the Classic/World switch in the browser, read as plain text
         $middleware->encryptCookies(except: [HomeVersion::COOKIE]);
 
