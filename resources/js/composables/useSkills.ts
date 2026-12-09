@@ -26,7 +26,7 @@ const DEFAULTS = {
     technologies: {
         backend: {
             php: ['Laravel', 'Statamic', 'Livewire', 'Filament', 'Nova', 'Jetstream', 'Cashier', 'Spark', 'Inertia', 'Horizon', 'PHPUnit'],
-            js: ['Nuxt'],
+            js: ['Nuxt', 'Next.js'],
             shopify: ['Liquid', 'Hydrogen (React)', 'Oxygen', 'Sanity'],
         },
         frontend: {
